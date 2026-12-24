@@ -189,6 +189,8 @@ private fun CameraPreview(analyzer: ImageAnalysis.Analyzer, modifier: Modifier) 
         LifecycleCameraController(context).apply {
             cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
             setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
+            // App is portrait-only; otherwise tilting the phone rotates analysis frames and boxes drift off faces.
+            isAutoRotationEnabled = false
             previewResolutionSelector = fourByThree
             imageAnalysisResolutionSelector = fourByThree
             setImageAnalysisAnalyzer(executor, analyzer)

@@ -34,8 +34,15 @@ class MatchTrackerTest {
         val m = MatchTracker()
         m.see(1, true)
         m.see(1, true)
-        m.update(emptyList(), 0)
+        repeat(5) { m.update(emptyList(), 0) }
         assertTrue(m.see(1, true).confirmedIds.isEmpty())
+    }
+
+    @Test fun oneMissedFrameKeepsHistory() {
+        val m = MatchTracker()
+        repeat(3) { m.see(1, true) }
+        m.update(emptyList(), 0) // detector lost the face for one frame
+        assertEquals(setOf(1), m.see(1, true).confirmedIds)
     }
 
     @Test fun nullIdNeverConfirms() {

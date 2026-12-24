@@ -35,6 +35,14 @@ android {
     }
 }
 
+// Fail the build with a clear message instead of producing an app that crashes on the first photo.
+val faceModel = layout.projectDirectory.file("src/main/assets/facenet_512.tflite")
+tasks.named("preBuild") {
+    doFirst {
+        check(faceModel.asFile.exists()) { "Face model missing: run 'bash scripts/get-model.sh' first." }
+    }
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
