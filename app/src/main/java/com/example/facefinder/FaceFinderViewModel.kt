@@ -66,6 +66,7 @@ class FaceFinderViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startSearch(name: String) {
         val ready = _pickState.value as? PickState.Ready ?: return
+        _frame.value = null // drop any late frame from a previous search
         _reference.value = Reference(name.trim().ifBlank { "Person" }, ready.face, ready.embedding)
     }
 
