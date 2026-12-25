@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import com.example.facefinder.ui.ChooseScreen
 import com.example.facefinder.ui.SearchScreen
+
+private const val MAX_PHOTOS = 5
 
 class MainActivity : ComponentActivity() {
     private val vm: FaceFinderViewModel by viewModels()
@@ -34,9 +37,7 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     val reference by vm.reference.collectAsState()
                     val pickState by vm.pickState.collectAsState()
-                    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-                        uri?.let(vm::onPhotoPicked)
-                    }
+                    val picker = rememberLauncherForActivityResult(PickMultipleVisualMedia(MAX_PHOTOS), vm::onPhotosPicked)
                     val ref = reference
                     if (ref == null) {
                         ChooseScreen(
@@ -49,7 +50,7 @@ class MainActivity : ComponentActivity() {
                         val threshold by vm.threshold.collectAsState()
                         val snapshots by vm.snapshots.collectAsState()
                         val analyzer = remember(ref) {
-                            FaceAnalyzer(vm.pipeline, ref.embedding, ref.name, { vm.threshold.value }, vm::onFrame)
+                            FaceAnalyzer(vm.pipeline, ref.embeddings, ref.name, { vm.threshold.value }, vm::onFrame)
                         }
                         BackHandler { vm.changePerson() }
                         SearchScreen(

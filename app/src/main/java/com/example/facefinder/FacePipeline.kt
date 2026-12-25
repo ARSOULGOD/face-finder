@@ -44,14 +44,14 @@ class FacePipeline(context: Context) : Closeable {
         return ReferenceResult.Found(face, embedder.embed(face), faces.size)
     }
 
-    /** Compares the largest faces in a camera frame against the reference fingerprint. */
-    fun search(frame: Bitmap, reference: FloatArray): List<FaceHit> =
+    /** Compares the largest faces in a camera frame against the reference fingerprints (best match wins). */
+    fun search(frame: Bitmap, references: List<FloatArray>): List<FaceHit> =
         detect(liveDetector, frame)
             .sortedByDescending { it.area() }
             .take(MAX_FACES_PER_FRAME) // keeps a crowded room from slowing every frame down
             .mapNotNull { face ->
                 val crop = crop(frame, face) ?: return@mapNotNull null
-                FaceHit(face.trackingId, face.box(), cosineSimilarity(embedder.embed(crop), reference))
+                FaceHit(face.trackingId, face.box(), bestSimilarity(embedder.embed(crop), references))
             }
 
     override fun close() {

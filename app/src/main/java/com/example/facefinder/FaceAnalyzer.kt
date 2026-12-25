@@ -15,7 +15,7 @@ import java.time.LocalTime
  */
 class FaceAnalyzer(
     private val pipeline: FacePipeline,
-    private val reference: FloatArray,
+    private val references: List<FloatArray>,
     private val name: String,
     private val threshold: () -> Float,
     private val onFrame: (SearchFrame) -> Unit,
@@ -26,7 +26,7 @@ class FaceAnalyzer(
     override fun analyze(image: ImageProxy) {
         try {
             val frame = upright(image.toBitmap(), image.imageInfo.rotationDegrees)
-            val hits = pipeline.search(frame, reference)
+            val hits = pipeline.search(frame, references)
             val limit = threshold()
             val update = tracker.update(hits.map { it.trackingId to (it.similarity >= limit) }, clock())
             val faces = hits.map { hit ->

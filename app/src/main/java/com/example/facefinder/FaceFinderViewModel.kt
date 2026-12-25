@@ -15,14 +15,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.ExecutionException
 
-/** The person being searched for. */
-data class Reference(val name: String, val face: Bitmap, val embedding: FloatArray)
+/** The person being searched for: [face] is shown by the name; every photo's fingerprint is matched. */
+data class Reference(val name: String, val face: Bitmap, val embeddings: List<FloatArray>)
 
 sealed interface PickState {
     data object Idle : PickState
     data object Working : PickState
     data class Error(val message: String) : PickState
-    data class Ready(val face: Bitmap, val embedding: FloatArray, val faceCount: Int) : PickState
+    /** One face and fingerprint per usable photo; [note] explains skipped or group photos. */
+    data class Ready(val faces: List<Bitmap>, val embeddings: List<FloatArray>, val note: String?) : PickState
 }
 
 class FaceFinderViewModel(app: Application) : AndroidViewModel(app) {
@@ -45,27 +46,42 @@ class FaceFinderViewModel(app: Application) : AndroidViewModel(app) {
     private val _snapshots = MutableStateFlow<List<Snapshot>>(emptyList())
     val snapshots: StateFlow<List<Snapshot>> = _snapshots.asStateFlow()
 
-    fun onPhotoPicked(uri: Uri) {
+    fun onPhotosPicked(uris: List<Uri>) {
+        if (uris.isEmpty()) return // picker cancelled: keep what was chosen before
         _pickState.value = PickState.Working
         viewModelScope.launch(Dispatchers.Default) {
-            val photo = try {
-                decode(uri)
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not decode $uri", e)
-                null
-            }
+            val checked = uris.map(::check)
+            val found = checked.mapNotNull { it.found }
             _pickState.value = when {
-                photo == null -> PickState.Error("Couldn't open that photo. Try another one.")
-                else -> try {
-                    when (val result = pipeline.reference(photo)) {
-                        ReferenceResult.NoFace -> PickState.Error("No face found in this photo. Try another one.")
-                        is ReferenceResult.Found -> PickState.Ready(result.face, result.embedding, result.faceCount)
-                    }
-                } catch (e: ExecutionException) {
-                    Log.w(TAG, "Face detection failed", e)
-                    PickState.Error("Couldn't check that photo. Try another one.")
-                }
+                found.isNotEmpty() -> PickState.Ready(
+                    faces = found.map { it.face },
+                    embeddings = found.map { it.embedding },
+                    note = photoSummary(uris.size, found.map { it.faceCount }),
+                )
+                uris.size == 1 -> PickState.Error(checked.single().problem)
+                else -> PickState.Error("None of these photos had a usable face. Try others.")
             }
+        }
+    }
+
+    /** One photo's largest face, or why that photo can't be used (the single-photo messages). */
+    private class Checked(val found: ReferenceResult.Found?, val problem: String)
+
+    private fun check(uri: Uri): Checked {
+        val photo = try {
+            decode(uri)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not decode $uri", e)
+            return Checked(null, "Couldn't open that photo. Try another one.")
+        }
+        return try {
+            when (val result = pipeline.reference(photo)) {
+                ReferenceResult.NoFace -> Checked(null, "No face found in this photo. Try another one.")
+                is ReferenceResult.Found -> Checked(result, "")
+            }
+        } catch (e: ExecutionException) {
+            Log.w(TAG, "Face detection failed", e)
+            Checked(null, "Couldn't check that photo. Try another one.")
         }
     }
 
@@ -73,7 +89,7 @@ class FaceFinderViewModel(app: Application) : AndroidViewModel(app) {
         val ready = _pickState.value as? PickState.Ready ?: return
         _frame.value = null // drop any late frame from a previous search
         _snapshots.value = emptyList()
-        _reference.value = Reference(name.trim().ifBlank { "Person" }, ready.face, ready.embedding)
+        _reference.value = Reference(name.trim().ifBlank { "Person" }, ready.faces.first(), ready.embeddings)
     }
 
     fun changePerson() {
