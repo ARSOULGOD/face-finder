@@ -50,7 +50,7 @@ Code map (`app/src/main/java/com/example/facefinder/`):
 
 - Use 3–5 clear reference photos from different angles and light (front, a little to each side). One photo works, but the person is missed more often when they turn.
 - Faces need to be within a few metres and roughly facing the camera.
-- Watch the scores on the grey boxes (other people) and on your classmate's face, then set the **Match threshold** slider between the two. The default is 0.60.
+- Watch the scores on the grey boxes (other people) and on your classmate's face, then set the **Match threshold** slider between the two. The default is 0.50, set halfway between a wrong person (about 0.27) and the right person (about 0.70) in testing.
 - To test alone, show the person's photo on a laptop screen to the camera.
 
 ## Limits

@@ -120,7 +120,7 @@ class FaceFinderViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val TAG = "FaceFinder"
-        const val DEFAULT_THRESHOLD = 0.6f
+        const val DEFAULT_THRESHOLD = 0.5f // tuned on the phone: wrong person ≤ 0.27, right person ≈ 0.70
         const val MAX_PHOTO_SIDE = 1280
         const val MAX_SNAPSHOTS = 10
     }
