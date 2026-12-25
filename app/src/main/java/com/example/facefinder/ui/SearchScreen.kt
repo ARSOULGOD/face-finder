@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -145,7 +146,7 @@ fun SearchScreen(
             TextButton(onClick = onChange) { Text("Change") }
         }
 
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             if (hasCamera) {
                 CameraPreview(analyzer, Modifier.fillMaxSize())
                 FaceOverlay(frame, reference.name, Modifier.fillMaxSize())
@@ -219,7 +220,17 @@ private fun CameraPreview(analyzer: ImageAnalysis.Analyzer, modifier: Modifier) 
             executor.shutdown()
         }
     }
-    AndroidView(factory = { PreviewView(it).apply { this.controller = controller } }, modifier = modifier)
+    AndroidView(
+        factory = {
+            PreviewView(it).apply {
+                // TextureView respects clipping; the default SurfaceView spilled over the top bar
+                // whenever the camera area got shorter than the 4:3 picture (e.g. with snapshots shown).
+                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                this.controller = controller
+            }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -286,7 +297,8 @@ private fun SnapshotViewer(snapshot: Snapshot, name: String, onClose: () -> Unit
                 bitmap = snapshot.image.asImageBitmap(),
                 contentDescription = "$name found at $time",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                // A fixed area lets Fit scale the small frame up to the screen width.
+                modifier = Modifier.fillMaxWidth().weight(1f),
             )
             Text(
                 "$name · $time · score ${"%.2f".format(snapshot.score)}",

@@ -13,10 +13,11 @@ fun <T> List<T>.pushNewest(item: T, max: Int): List<T> = (listOf(item) + this).t
 
 /**
  * Score to record for a snapshot of this frame, or null when none should be taken: no alert, or the
- * alert fired while the person is briefly out of view (the matcher keeps them "found" through gaps).
+ * person is not matching in this very frame (briefly out of view or blurred; the 3-of-5 rule keeps
+ * them "found" through such frames, but a snapshot is meant as proof).
  */
-fun snapshotScore(alert: Boolean, faces: List<ShownFace>): Float? =
-    if (alert) faces.filter { it.confirmed }.maxOfOrNull { it.similarity } else null
+fun snapshotScore(alert: Boolean, faces: List<ShownFace>, threshold: Float): Float? =
+    if (alert) faces.filter { it.confirmed && it.similarity >= threshold }.maxOfOrNull { it.similarity } else null
 
 /** Copy of [frame] with a green box and "name score" drawn on each confirmed face, like the live view. */
 fun annotate(frame: Bitmap, faces: List<ShownFace>, name: String): Bitmap {

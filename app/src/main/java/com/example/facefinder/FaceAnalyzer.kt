@@ -32,7 +32,7 @@ class FaceAnalyzer(
             val faces = hits.map { hit ->
                 ShownFace(hit.box, hit.similarity, hit.trackingId != null && hit.trackingId in update.confirmedIds)
             }
-            val snapshot = snapshotScore(update.fireAlert, faces)?.let { Snapshot(annotate(frame, faces, name), LocalTime.now(), it) }
+            val snapshot = snapshotScore(update.fireAlert, faces, limit)?.let { Snapshot(annotate(frame, faces, name), LocalTime.now(), it) }
             onFrame(SearchFrame(frame.width, frame.height, faces, update.fireAlert, snapshot))
         } catch (e: Exception) {
             Log.w("FaceFinder", "Skipped a frame", e) // one bad frame must not stop the search

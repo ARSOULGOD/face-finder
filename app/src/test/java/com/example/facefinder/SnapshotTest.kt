@@ -17,11 +17,11 @@ class SnapshotTest {
     }
 
     @Test fun noAlertNoSnapshot() {
-        assertNull(snapshotScore(alert = false, faces = listOf(ShownFace(box, 0.8f, confirmed = true))))
+        assertNull(snapshotScore(alert = false, faces = listOf(ShownFace(box, 0.8f, confirmed = true)), threshold = 0.6f))
     }
 
     @Test fun alertWithoutVisibleMatchNoSnapshot() {
-        assertNull(snapshotScore(alert = true, faces = listOf(ShownFace(box, 0.9f, confirmed = false))))
+        assertNull(snapshotScore(alert = true, faces = listOf(ShownFace(box, 0.9f, confirmed = false)), threshold = 0.6f))
     }
 
     @Test fun alertTakesBestConfirmedScore() {
@@ -30,6 +30,11 @@ class SnapshotTest {
             ShownFace(box, 0.71f, confirmed = true),
             ShownFace(box, 0.74f, confirmed = true),
         )
-        assertEquals(0.74f, snapshotScore(alert = true, faces = faces)!!, 0f)
+        assertEquals(0.74f, snapshotScore(alert = true, faces = faces, threshold = 0.6f)!!, 0f)
+    }
+
+    // Seen on the phone: a blurry confirmed frame scoring 0.57 under a 0.60 threshold made a snapshot.
+    @Test fun alertSkipsFrameThatDoesNotMatchOnItsOwn() {
+        assertNull(snapshotScore(alert = true, faces = listOf(ShownFace(box, 0.57f, confirmed = true)), threshold = 0.6f))
     }
 }
