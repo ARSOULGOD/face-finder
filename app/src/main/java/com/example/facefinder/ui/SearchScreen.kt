@@ -16,16 +16,22 @@ import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -63,13 +69,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.facefinder.Alerter
 import com.example.facefinder.Reference
 import com.example.facefinder.SearchFrame
+import com.example.facefinder.Snapshot
 import com.example.facefinder.mapToView
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 
 private val FoundGreen = Color(0xFF1B873F)
@@ -79,6 +89,7 @@ private val MatchGreen = Color(0xFF2ECC71)
 fun SearchScreen(
     reference: Reference,
     frame: SearchFrame?,
+    snapshots: List<Snapshot>,
     threshold: Float,
     onThresholdChange: (Float) -> Unit,
     onChange: () -> Unit,
@@ -111,6 +122,9 @@ fun SearchScreen(
     val alerter = remember { Alerter(context) }
     DisposableEffect(alerter) { onDispose { alerter.close() } }
     LaunchedEffect(frame) { if (frame?.alert == true) alerter.alert() }
+
+    var opened by remember { mutableStateOf<Snapshot?>(null) }
+    opened?.let { SnapshotViewer(it, reference.name, onClose = { opened = null }) }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -150,6 +164,7 @@ fun SearchScreen(
         }
 
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
+            if (snapshots.isNotEmpty()) SnapshotStrip(snapshots, onOpen = { opened = it })
             val found = frame?.found == true
             Surface(
                 color = if (found) FoundGreen else MaterialTheme.colorScheme.surfaceVariant,
@@ -227,6 +242,56 @@ private fun FaceOverlay(frame: SearchFrame?, name: String, modifier: Modifier) {
                 text = if (face.confirmed) "$name $score" else score,
                 topLeft = Offset(box.left, (box.top - 24.dp.toPx()).coerceAtLeast(0f)),
                 style = TextStyle(color = color, fontSize = 16.sp, background = Color.Black.copy(alpha = 0.5f)),
+            )
+        }
+    }
+}
+
+private val Clock = DateTimeFormatter.ofPattern("HH:mm:ss")
+
+@Composable
+private fun SnapshotStrip(snapshots: List<Snapshot>, onOpen: (Snapshot) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Text("Snapshots (${snapshots.size})", style = MaterialTheme.typography.labelLarge)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (snap in snapshots) {
+                Image(
+                    bitmap = snap.image.asImageBitmap(),
+                    contentDescription = "Snapshot at ${snap.time.format(Clock)}",
+                    modifier = Modifier
+                        .height(72.dp)
+                        .aspectRatio(snap.image.width.toFloat() / snap.image.height)
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable { onOpen(snap) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SnapshotViewer(snapshot: Snapshot, name: String, onClose: () -> Unit) {
+    // Back closes it through onDismissRequest; a tap anywhere closes it too.
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onClose).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val time = snapshot.time.format(Clock)
+            Image(
+                bitmap = snapshot.image.asImageBitmap(),
+                contentDescription = "$name found at $time",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            )
+            Text(
+                "$name · $time · score ${"%.2f".format(snapshot.score)}",
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
             )
         }
     }

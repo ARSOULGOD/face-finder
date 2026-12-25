@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.ExecutionException
 
@@ -40,6 +41,10 @@ class FaceFinderViewModel(app: Application) : AndroidViewModel(app) {
     private val _frame = MutableStateFlow<SearchFrame?>(null)
     val frame: StateFlow<SearchFrame?> = _frame.asStateFlow()
 
+    /** Moments the person was found, newest first. Memory only: never written to storage. */
+    private val _snapshots = MutableStateFlow<List<Snapshot>>(emptyList())
+    val snapshots: StateFlow<List<Snapshot>> = _snapshots.asStateFlow()
+
     fun onPhotoPicked(uri: Uri) {
         _pickState.value = PickState.Working
         viewModelScope.launch(Dispatchers.Default) {
@@ -67,17 +72,20 @@ class FaceFinderViewModel(app: Application) : AndroidViewModel(app) {
     fun startSearch(name: String) {
         val ready = _pickState.value as? PickState.Ready ?: return
         _frame.value = null // drop any late frame from a previous search
+        _snapshots.value = emptyList()
         _reference.value = Reference(name.trim().ifBlank { "Person" }, ready.face, ready.embedding)
     }
 
     fun changePerson() {
         _reference.value = null
         _frame.value = null
+        _snapshots.value = emptyList()
     }
 
-    /** Called from the camera-analysis thread. */
+    /** Called from the camera-analysis thread for every frame, so no snapshot is lost to StateFlow conflation. */
     fun onFrame(frame: SearchFrame) {
         _frame.value = frame
+        frame.snapshot?.let { snap -> _snapshots.update { it.pushNewest(snap, MAX_SNAPSHOTS) } }
     }
 
     override fun onCleared() {
@@ -98,5 +106,6 @@ class FaceFinderViewModel(app: Application) : AndroidViewModel(app) {
         const val TAG = "FaceFinder"
         const val DEFAULT_THRESHOLD = 0.6f
         const val MAX_PHOTO_SIDE = 1280
+        const val MAX_SNAPSHOTS = 10
     }
 }

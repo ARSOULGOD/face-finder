@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
+import java.time.LocalTime
 
 /**
  * Runs on CameraX's analysis thread for each frame: find faces, compare with the reference,
@@ -15,6 +16,7 @@ import androidx.camera.core.ImageProxy
 class FaceAnalyzer(
     private val pipeline: FacePipeline,
     private val reference: FloatArray,
+    private val name: String,
     private val threshold: () -> Float,
     private val onFrame: (SearchFrame) -> Unit,
     private val tracker: MatchTracker = MatchTracker(),
@@ -30,7 +32,8 @@ class FaceAnalyzer(
             val faces = hits.map { hit ->
                 ShownFace(hit.box, hit.similarity, hit.trackingId != null && hit.trackingId in update.confirmedIds)
             }
-            onFrame(SearchFrame(frame.width, frame.height, faces, update.fireAlert))
+            val snapshot = snapshotScore(update.fireAlert, faces)?.let { Snapshot(annotate(frame, faces, name), LocalTime.now(), it) }
+            onFrame(SearchFrame(frame.width, frame.height, faces, update.fireAlert, snapshot))
         } catch (e: Exception) {
             Log.w("FaceFinder", "Skipped a frame", e) // one bad frame must not stop the search
         } finally {

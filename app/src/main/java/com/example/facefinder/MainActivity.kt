@@ -47,13 +47,15 @@ class MainActivity : ComponentActivity() {
                     } else {
                         val frame by vm.frame.collectAsState()
                         val threshold by vm.threshold.collectAsState()
+                        val snapshots by vm.snapshots.collectAsState()
                         val analyzer = remember(ref) {
-                            FaceAnalyzer(vm.pipeline, ref.embedding, { vm.threshold.value }, vm::onFrame)
+                            FaceAnalyzer(vm.pipeline, ref.embedding, ref.name, { vm.threshold.value }, vm::onFrame)
                         }
                         BackHandler { vm.changePerson() }
                         SearchScreen(
                             reference = ref,
                             frame = frame,
+                            snapshots = snapshots,
                             threshold = threshold,
                             onThresholdChange = { vm.threshold.value = it },
                             onChange = vm::changePerson,
