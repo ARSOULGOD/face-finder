@@ -1,6 +1,6 @@
 # Face Finder
 
-An Android app for a college project demo. You pick one photo of a person. Then you walk around with the phone's camera, and the app looks at every face it sees. When it finds that person, it puts a green box around their face with their name and a match score, shows a **FOUND** banner, vibrates and beeps.
+An Android app for a college project demo. You pick up to 5 photos of a person. Then you walk around with the phone's camera, and the app looks at every face it sees. When it finds that person, it puts a green box around their face with their name and a match score, shows a **FOUND** banner, vibrates and beeps. Each find is kept as a snapshot you can open on the camera screen.
 
 Everything runs on the phone. No account, and no internet needed.
 
@@ -28,8 +28,9 @@ On a network without IPv6, if Gradle times out while downloading, add `GRADLE_OP
 1. **Find faces:** Google ML Kit finds every face in the camera picture and follows each face from frame to frame.
 2. **Crop:** each face is cut out with a small margin and resized to 160×160 pixels.
 3. **Fingerprint:** a FaceNet model turns the face into 512 numbers. Photos of the same person give similar numbers.
-4. **Compare:** cosine similarity compares those numbers with the reference photo's numbers (1.0 = identical). A face at or above the **match threshold** counts as a match.
+4. **Compare:** cosine similarity compares those numbers with each reference photo's numbers (1.0 = identical) and keeps the best. A face at or above the **match threshold** counts as a match.
 5. **Decide:** a face must match in 3 of its last 5 frames before it turns green, so one lucky frame can't cause a false alarm. The alert repeats at most every 5 seconds.
+6. **Snapshot:** on each alert, if the person matches in that very frame, the frame is kept with their box drawn on it (the newest 10).
 
 Code map (`app/src/main/java/com/example/facefinder/`):
 
@@ -40,12 +41,14 @@ Code map (`app/src/main/java/com/example/facefinder/`):
 | `FaceEmbedder.kt` | runs the FaceNet model |
 | `FacePipeline.kt` | ML Kit face detection + crop + fingerprint + compare |
 | `FaceAnalyzer.kt` | runs the pipeline on each camera frame |
-| `FaceFinderViewModel.kt` | app state: chosen photo, threshold, latest results |
+| `MultiPhoto.kt` | best match across several photos, and the note about skipped photos |
+| `Snapshot.kt` | when to keep a snapshot, and drawing the box on it |
+| `FaceFinderViewModel.kt` | app state: chosen photos, threshold, latest results, snapshots |
 | `ui/ChooseScreen.kt`, `ui/SearchScreen.kt` | the two screens |
 
 ## Demo tips
 
-- Use a clear, front-facing reference photo with good light.
+- Use 3–5 clear reference photos from different angles and light (front, a little to each side). One photo works, but the person is missed more often when they turn.
 - Faces need to be within a few metres and roughly facing the camera.
 - Watch the scores on the grey boxes (other people) and on your classmate's face, then set the **Match threshold** slider between the two. The default is 0.60.
 - To test alone, show the person's photo on a laptop screen to the camera.
@@ -60,5 +63,5 @@ Code map (`app/src/main/java/com/example/facefinder/`):
 ## Privacy and consent
 
 - Only scan people who have agreed to take part.
-- Face Finder's own code never stores or uploads photos or faces. The reference photo stays in memory and is gone when the app closes.
+- Face Finder's own code never stores or uploads photos or faces. The reference photos and snapshots stay in memory and are gone when you tap Change or close the app.
 - Google's ML Kit library adds an internet permission. It never sends images or detection results, but when the phone is online it sends performance and usage metrics to Google ([ML Kit terms](https://developers.google.com/ml-kit/terms)). For a fully offline demo, turn on airplane mode: the app works the same.
