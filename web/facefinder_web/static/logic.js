@@ -1,0 +1,48 @@
+// Pure helpers for the phone page (tested with node --test).
+export function statusLine(nowMs, lastAckMs, rttMs, hbMs, connected) {
+  if (!connected) return "disconnected, retrying";
+  const age = nowMs - lastAckMs;
+  if (age > 2 * hbMs + 5000) return "server not answering";
+  return `connected · last ack ${Math.round(age / 1000)} s ago · round trip ${rttMs} ms`;
+}
+
+export function searchLine(search) {
+  return search ? `Searching for ${search.name}` : "Waiting for the admin to start a search";
+}
+
+// A new id per page load, so two tabs of one phone don't kick each other off the broker.
+export function clientId(user, device, rand = () => Math.random().toString(36).slice(2, 6)) {
+  return `${user}-${device.slice(0, 8)}-${rand()}`;
+}
+
+export function deviceId(storage) {
+  let id = storage.getItem("ff-device");
+  if (!id) {
+    id = crypto.randomUUID();
+    storage.setItem("ff-device", id);
+  }
+  return id;
+}
+
+export function locationOf(position) {
+  const c = position.coords;
+  return { lat: c.latitude, lon: c.longitude, acc: c.accuracy == null ? null : Math.round(c.accuracy) };
+}
+
+export function distanceKm(a, b) {
+  const rad = d => d * Math.PI / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+// Users whose last location is within km of the centre user's (the centre included).
+export function nearby(phones, centerUser, km) {
+  const c = phones.find(p => p.user === centerUser)?.loc;
+  if (!c) return [];
+  return phones.filter(p => p.loc && distanceKm(c, p.loc) <= km).map(p => p.user);
+}
+
+export function alertText({ name, score }) {
+  return { title: `FOUND ${name}`, detail: `score ${Number(score).toFixed(2)}` };
+}

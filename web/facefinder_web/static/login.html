@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Finder: log in</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<h1>Face Finder</h1>
+<p class="error" id="error" hidden>Wrong username or password.</p>
+<form method="post" action="/login">
+  <label>Username <input name="username" autocomplete="username" autocapitalize="none" required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button type="submit">Log in</button>
+</form>
+<script>
+if (new URLSearchParams(location.search).get("error")) document.getElementById("error").hidden = false;
+</script>
+</body>
+</html>

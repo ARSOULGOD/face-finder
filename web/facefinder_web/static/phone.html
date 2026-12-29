@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Finder: phone</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="phone">
+<h1>Face Finder</h1>
+<div id="found" class="found" hidden><div id="foundTitle"></div><div id="foundDetail"></div></div>
+<p id="search">Waiting for the admin to start a search</p>
+<p id="status"></p>
+<p id="error" class="error" hidden></p>
+<video id="video" playsinline muted autoplay></video>
+<button id="start">Start</button>
+<form method="post" action="/logout"><button id="logout" type="submit">Log out</button></form>
+<script src="/static/vendor/mqtt.min.js"></script>
+<script type="module" src="/static/phone.js"></script>
+</body>
+</html>

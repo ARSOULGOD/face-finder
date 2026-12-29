@@ -72,3 +72,21 @@ doc disagree, the newer entry wins; note the conflict here.
 ## Decided on the user's behalf during the build
 
 (Appended as the build goes; each line says what was decided, why, and what it costs if wrong.)
+- **B1 — Broker runs with 100 connections, not 1,000, for now.** Solace needs 5.51 GiB for 1,000 and
+  Docker Desktop has 4.22 GiB; Solace only accepts 100, 1000, 10000…. Changing Docker Desktop's memory
+  is your setting, so I left it. Cost: about 97 phones at once until Docker Desktop gets ≥ 6 GiB and the
+  container is recreated with 1000 (`web/broker.sh`).
+- **B2 — Steps that need real phones, a classmate or a domain wait for you.** I replace each with the
+  closest laptop-only check (a Python client acting as a phone through the website) and list them as
+  pending. Cost: iPhone- or Android-specific problems show up later.
+- **B3 — Built in parallel to meet the 4:30 deadline.** Some tasks ran side by side on separate files,
+  Task 10 was folded into Task 9, and the README was reviewed in the final review. Cost: none seen; the
+  final review found no mixed-up commits.
+- **B4 — JS tests run with `node --test tests/*.test.mjs`** (Node 24 rejects a bare folder).
+- **B5 — Removing the only chosen phone stops the running search** instead of widening it to all phones.
+- **B6 — The server's broker connection uses a unique client ID per run** (`ff-server-<random>`), so a
+  test run can never knock a live server off; the broker username stays `ff-server`.
+- **B7 — Request size capped at about 53 MB** (5 photos × 10 MB plus form fields), so strangers can't
+  flood the public site before logging in.
+- **B8 — A phone keeps running on a weak GPS signal**; only refusing location stops it.
+- Full list of build rulings and deferred review findings: `docs/superpowers/plans/2026-12-29-web-solace-followups.md`.
