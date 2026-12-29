@@ -13,7 +13,8 @@ def config():
 
 @pytest.fixture(scope="session")
 def broker(config):
-    b = BrokerAdmin(config.semp_url, config.broker_admin_password)
+    s = config.broker
+    b = BrokerAdmin(s.semp_url, s.admin_password, vpn=s.vpn, admin_user=s.admin_user)
     try:
         b.ensure_setup(config.server_mqtt_password)
     except Exception as e:  # SEMP not answering: skip only for that

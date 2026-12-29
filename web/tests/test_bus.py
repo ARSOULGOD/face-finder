@@ -21,7 +21,7 @@ def test_heartbeat_over_broker_gets_ack(broker, config, tmp_path):
     try:
         holder = {}
         engine = Engine(None, lambda t, p: bus.publish(t, p), Records(Database(tmp_path / "t.db")), lambda: [user])
-        bus = Bus(config.mqtt_host, config.mqtt_port, SERVER_USER, config.server_mqtt_password, engine.on_message)
+        bus = Bus(config.broker.host, config.broker.mqtt_port, SERVER_USER, config.server_mqtt_password, engine.on_message)
         bus.start()
         phone = connect(user, pw)
         got = threading.Event()
@@ -44,7 +44,7 @@ def test_heartbeat_over_broker_gets_ack(broker, config, tmp_path):
 def test_phone_with_server_client_id_does_not_drop_the_server(broker, config, tmp_path):
     user, pw = f"t-bus-{secrets.token_hex(4)}", secrets.token_urlsafe(12)
     broker.put_user(user, pw, "phone")
-    bus = Bus(config.mqtt_host, config.mqtt_port, SERVER_USER, config.server_mqtt_password, lambda t, p: None)
+    bus = Bus(config.broker.host, config.broker.mqtt_port, SERVER_USER, config.server_mqtt_password, lambda t, p: None)
     import paho.mqtt.client as mqtt, time
     evil = None
     try:
@@ -57,7 +57,7 @@ def test_phone_with_server_client_id_does_not_drop_the_server(broker, config, tm
         assert bus._c.is_connected()
         evil = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="ff-server")
         evil.username_pw_set(user, pw)
-        evil.connect(config.mqtt_host, config.mqtt_port, keepalive=30)
+        evil.connect(config.broker.host, config.broker.mqtt_port, keepalive=30)
         evil.loop_start()
         time.sleep(3)
         assert bus._c.is_connected() and not drops  # no knock-off, not even a quick reconnect

@@ -10,11 +10,13 @@ SUBSCRIPTIONS = ("ff/frames/+", "ff/hb/+", "ff/status/+")
 
 class Bus:
     def __init__(self, host: str, port: int, username: str, password: str,
-                 on_message: Callable[[str, bytes], None]):
+                 on_message: Callable[[str, bytes], None], tls: bool = False):
         self._host, self._port = host, port
         self._on_message = on_message
         self._c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"ff-server-{secrets.token_hex(4)}")
         self._c.username_pw_set(username, password)
+        if tls:  # encrypted MQTT (e.g. port 8883), checked against the system's trusted certificates
+            self._c.tls_set()
         self._c.reconnect_delay_set(1, 10)
         self._c.on_connect = self._connected
         self._c.on_message = lambda _c, _u, m: self._on_message(m.topic, bytes(m.payload))

@@ -15,11 +15,12 @@ Design: `../docs/superpowers/specs/2026-12-29-web-solace-design.md`. Why each ch
 ## First-time setup
 
 Needs Docker Desktop (open), Python 3.12 with `web/.venv`, `web/.tools/cloudflared`, and the FaceNet model
-at `app/src/main/assets/facenet_512.tflite` (get it with `scripts/get-model.sh`).
+at `app/src/main/assets/facenet_512.tflite` (get it with `scripts/get-model.sh`). Where the broker is lives in
+`broker/broker.env`; which face model to use lives in `web/model.env` (both explained below).
 
 ```bash
 cd web
-./broker.sh                                                    # creates/starts container ff-solace
+../broker/broker.sh                                            # creates broker.env, starts container ff-solace
 .venv/bin/python -m facefinder_web.manage create-user NAME --role admin
 .venv/bin/python -m facefinder_web.manage create-user PHONE1 --role phone
 ```
@@ -29,8 +30,8 @@ cd web
   users, then (re)start the server. Adding a user on the admin page creates the broker login at once.
 - The broker runs with 100 connections (about 97 phones). 1,000 connections need 5.51 GiB and Docker
   Desktop has 4.22 GiB. For more: raise Docker Desktop's memory to at least 6 GiB, remove the container
-  (`docker rm -f ff-solace`) and recreate it with `system_scaling_maxconnectioncount=1000` in
-  `broker.sh`.
+  (`docker rm -f ff-solace`), set `BROKER_MAX_CONNECTIONS=1000` in `broker/broker.env` and run
+  `../broker/broker.sh` again.
 - Test accounts for local checks are in `web/data/test-accounts.txt` (never in git).
 
 ## Running
@@ -86,6 +87,32 @@ The broker's `default` login is disabled. Phones see only the person's name, nev
 - Defaults the admin can change live: frame interval 500 ms (100-10000), heartbeat 60000 ms
   (10000-300000), JPEG quality 0.7 (0.30-0.95), threshold 0.50 (0.30-0.90).
 
+## Broker settings (`broker/broker.env`)
+
+The server finds the broker through `broker/broker.env` (or the file in `FF_BROKER_FILE`), read when it
+starts: `BROKER_HOST`, `BROKER_VPN`, the MQTT, WebSocket and management (SEMP) ports, `BROKER_TLS` and the
+admin login. `../broker/broker.sh` creates the file on its first run from `broker/broker.example.env`.
+
+- **Broker on this machine** (the default, `BROKER_HOST=127.0.0.1`): `run.sh` starts it for you.
+- **Broker on another machine:** copy the `broker/` folder there and run `broker/broker.sh` on it with
+  `BROKER_BIND=0.0.0.0` (so other machines can reach the ports). On the server machine, put a copy of that
+  `broker.env` in `broker/` with `BROKER_HOST` set to the broker machine's address; `run.sh` then skips the
+  local broker. Plain connections send passwords and frames unencrypted: only on a network you trust.
+- **Encrypted / Solace Cloud:** set `BROKER_TLS=true` and that broker's ports, VPN name and management
+  login. The server then uses `mqtts`, `wss` and `https`. (Not tried against Solace Cloud yet.)
+- Restart the server after editing. Container settings (ports, bind address, connection limit, password)
+  only change when the container is recreated: `docker rm -f ff-solace`, then `../broker/broker.sh`.
+
+## Face model settings (`web/model.env`)
+
+`web/model.env` (or the file in `FF_MODEL_FILE`) says which face model and face finder to use; paths are
+relative to the file. Any TFLite face model taking `[1, height, width, 3]` float RGB and giving `[1, N]`
+numbers works: its input size and N are read from the model. Set `FACE_NORMALIZE` to how the model was
+trained (`per-image` for FaceNet, `127.5` for many MobileFaceNet/ArcFace models), `DETECTOR_SCORE` (0–1)
+for how sure the face finder must be, and `MATCH_THRESHOLD` (0.30–0.90) for that model's default
+threshold. Changing the model makes stored searches' fingerprints useless: start new searches after a
+change. Restart the server after editing.
+
 ## Search photos
 
 Any clear photo of the person works: close-ups and selfies, a face filling the whole picture, a small
@@ -100,7 +127,8 @@ upload it from Safari (which converts it) or export it as JPEG first.
 
 In `web/data/` (git-ignored; the database file is readable only by you): `facefinder.db` (SQLite) with
 accounts, searches, reference photos, face crops and fingerprints, alerts with snapshots and locations,
-and the location log (one row per heartbeat per phone). `config.json` holds generated secrets;
+and the location log (one row per heartbeat per phone). `config.json` holds the website's generated secrets
+(the broker's admin password is in `broker/broker.env`, also git-ignored);
 `public_url.txt` and `cloudflared.log` come from `run.sh quick`. Ordinary frames are never stored.
 Everything stays until the admin deletes it (deleting a search deletes its photos and alerts; a phone's
 location log can be cleared).
@@ -141,7 +169,7 @@ With a consenting classmate, two phones in the search (one iPhone, one Android) 
 ## Demo checklist
 
 - Laptop charged and online; a phone hotspot ready as backup internet.
-- Docker Desktop running; `./broker.sh` says "Solace ready".
+- Docker Desktop running; `../broker/broker.sh` says "Solace ready" (or the broker machine is up).
 - `./run.sh quick` (or `fixed`) running; link opened on every phone.
 - Phones logged in, camera and location allowed, status says "connected".
 - Search started with the person's photos and sent to the right phones.
@@ -153,6 +181,6 @@ Don't run the test suite while a live session is running: it uses the same broke
 
 ```bash
 cd web
-.venv/bin/python -m pytest -q     # broker tests need ./broker.sh first
+.venv/bin/python -m pytest -q     # broker tests need ../broker/broker.sh first
 node --test tests/*.test.mjs      # JS helpers (Node 24 rejects a bare directory)
 ```

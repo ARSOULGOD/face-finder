@@ -1,4 +1,5 @@
-"""Server-side face matcher: OpenCV YuNet finds faces, FaceNet-512 (TFLite) fingerprints them."""
+"""Server-side face matcher: OpenCV YuNet finds faces, a TFLite face model (FaceNet-512 by default, see
+web/model.env) turns each face into numbers."""
 import threading
 from pathlib import Path
 from typing import NamedTuple
@@ -60,19 +61,37 @@ def annotate(image_bgr: np.ndarray, hit: FaceHit, name: str) -> bytes:
     return encode_jpeg(img)
 
 
+def prepare(face_rgb: np.ndarray, normalize: str) -> np.ndarray:
+    """Face pixels as the model expects them: 'per-image' (FaceNet) or '127.5' ((x - 127.5) / 128)."""
+    if normalize == "127.5":
+        return (face_rgb.astype(np.float32) - 127.5) / 128
+    return standardize(face_rgb.reshape(-1)).reshape(face_rgb.shape)
+
+
 class FaceMatcher:
-    def __init__(self, facenet_path: Path, yunet_path: Path):
+    def __init__(self, face_model: Path, detector: Path, normalize: str = "per-image", detector_score: float = 0.9):
         self._lock = threading.Lock()
-        self._interp = Interpreter(model_path=str(facenet_path), num_threads=4)
-        self._interp.allocate_tensors()
+        try:
+            self._interp = Interpreter(model_path=str(face_model), num_threads=4)
+            self._interp.allocate_tensors()
+        except Exception as e:
+            raise ValueError(f"{face_model} is not a face model this server can use: {e}") from e
         self._in = self._interp.get_input_details()[0]
         self._out = self._interp.get_output_details()[0]
-        if list(self._in["shape"]) != [1, 160, 160, 3] or list(self._out["shape"]) != [1, 512]:
-            raise ValueError("Wrong model file")
-        self._detector = cv2.FaceDetectorYN.create(str(yunet_path), "", (320, 320))
+        shape_in, shape_out = list(self._in["shape"]), list(self._out["shape"])
+        if (len(shape_in) != 4 or shape_in[0] != 1 or shape_in[3] != 3 or len(shape_out) != 2 or shape_out[0] != 1
+                or self._in["dtype"] != np.float32):
+            raise ValueError(f"{face_model} is not a face model this server can use: it takes {shape_in} "
+                             f"{self._in['dtype'].__name__} and gives {shape_out}; expected float32 [1, height, "
+                             f"width, 3] and [1, N]")
+        self.input_size = (int(shape_in[2]), int(shape_in[1]))  # (width, height), read from the model file
+        self.embedding_size = int(shape_out[1])
+        self._normalize = normalize
+        self._detector = cv2.FaceDetectorYN.create(str(detector), "", (320, 320), score_threshold=detector_score)
 
     def embed(self, face_rgb: np.ndarray) -> np.ndarray:
-        x = standardize(face_rgb.reshape(-1)).reshape(1, 160, 160, 3)
+        w, h = self.input_size
+        x = prepare(face_rgb, self._normalize).reshape(1, h, w, 3)
         with self._lock:
             self._interp.set_tensor(self._in["index"], x)
             self._interp.invoke()
@@ -101,7 +120,7 @@ class FaceMatcher:
         if r - l < 1 or b - t < 1:
             return None
         crop = image_bgr[t:b, l:r]
-        rgb = cv2.resize(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB), (160, 160), interpolation=cv2.INTER_LINEAR)
+        rgb = cv2.resize(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB), self.input_size, interpolation=cv2.INTER_LINEAR)
         return self.embed(rgb), crop
 
     def reference(self, image_bgr: np.ndarray) -> tuple[np.ndarray, np.ndarray, int] | None:

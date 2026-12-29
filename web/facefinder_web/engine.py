@@ -34,14 +34,15 @@ def alert_json(a: AlertRecord, name: str) -> tuple[dict, dict]:
 
 class Engine:
     def __init__(self, matcher, publish: Callable[[str, bytes], None], records: Records,
-                 phone_users: Callable[[], list[str]], clock: Callable[[], int] = now_ms):
+                 phone_users: Callable[[], list[str]], clock: Callable[[], int] = now_ms,
+                 settings: Settings | None = None):
         self.matcher = matcher
         self._publish = publish
         self._records = records
         self._phone_users = phone_users
         self._clock = clock
         self._lock = threading.Lock()
-        self._settings = Settings()
+        self._settings = settings or Settings()  # the default threshold comes from model.env
         self._registry = PhoneRegistry()
         self._pending: dict = {}  # user -> newest unmatched Frame
         self._reported: list[tuple] = []  # (user, status) last sent to the admin

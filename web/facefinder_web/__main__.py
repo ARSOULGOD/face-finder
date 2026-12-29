@@ -14,6 +14,7 @@ from .db import Database
 from .engine import Engine
 from .matcher import FaceMatcher
 from .records import Records
+from .settings import Settings
 from .users import UserStore
 
 
@@ -32,12 +33,14 @@ def main() -> None:
     config = load_or_create(args.data)
     db = Database(config.db_path)
     users, records = UserStore(db), Records(db)
-    broker = BrokerAdmin(config.semp_url, config.broker_admin_password)
+    b, m = config.broker, config.model  # broker/broker.env and web/model.env
+    log.info("broker %s (VPN %s, %s); face model %s", b.host, b.vpn, "encrypted" if b.tls else "plain", m.face_model)
+    broker = BrokerAdmin(b.semp_url, b.admin_password, vpn=b.vpn, admin_user=b.admin_user)
     sync_broker(broker, users, config.server_mqtt_password)
-    matcher = FaceMatcher(config.facenet_path, config.yunet_path)
-    bus = Bus(config.mqtt_host, config.mqtt_port, SERVER_USER, config.server_mqtt_password,
-              lambda topic, payload: engine.on_message(topic, payload))
-    engine = Engine(matcher, bus.publish, records, users.phone_users)
+    matcher = FaceMatcher(m.face_model, m.detector, normalize=m.normalize, detector_score=m.detector_score)
+    bus = Bus(b.host, b.mqtt_port, SERVER_USER, config.server_mqtt_password,
+              lambda topic, payload: engine.on_message(topic, payload), tls=b.tls)
+    engine = Engine(matcher, bus.publish, records, users.phone_users, settings=Settings(threshold=m.match_threshold))
     engine.start()
     bus.start()
 

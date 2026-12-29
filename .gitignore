@@ -11,3 +11,6 @@ web/data/
 web/.tools/
 __pycache__/
 .pytest_cache/
+
+# broker settings with the admin password
+broker/broker.env

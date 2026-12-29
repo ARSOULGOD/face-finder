@@ -17,7 +17,7 @@ plays the laptop's role: phones anywhere reach it through a Cloudflare link. How
 only work on Linux (`web/.venv`, `web/.tools`, build folders) and the private data (`web/data`):
 
 ```bash
-cd ~/Documents && zip -r FaceFinder.zip ObjectTrackingApp -x 'ObjectTrackingApp/web/.venv/*' 'ObjectTrackingApp/web/.tools/*' 'ObjectTrackingApp/web/data/*' 'ObjectTrackingApp/build/*' 'ObjectTrackingApp/app/build/*' 'ObjectTrackingApp/.gradle/*' 'ObjectTrackingApp/.superpowers/*' 'ObjectTrackingApp/local.properties'
+cd ~/Documents && zip -r FaceFinder.zip ObjectTrackingApp -x 'ObjectTrackingApp/web/.venv/*' 'ObjectTrackingApp/web/.tools/*' 'ObjectTrackingApp/web/data/*' 'ObjectTrackingApp/build/*' 'ObjectTrackingApp/app/build/*' 'ObjectTrackingApp/.gradle/*' 'ObjectTrackingApp/.superpowers/*' 'ObjectTrackingApp/local.properties' 'ObjectTrackingApp/broker/broker.env'
 ```
 
 Copy `FaceFinder.zip` to the Mac (USB drive or AirDrop) and unzip it, e.g. into `~/Documents`. The zip keeps
@@ -92,10 +92,10 @@ to build it from source and fails. Install the previous release instead, which h
 With Docker Desktop running:
 
 ```bash
-./broker.sh
+../broker/broker.sh
 ```
 
-The first run downloads the Solace broker image (about 2.5 GB; it has an Apple Silicon build) and prints
+The first run creates `broker/broker.env` (the broker's settings and admin password, kept private) and downloads the Solace broker image (about 2.5 GB; it has an Apple Silicon build) and prints
 `Solace ready`. It keeps running in Docker between demos.
 
 ## 6. Your admin account

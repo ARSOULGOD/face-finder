@@ -248,7 +248,7 @@ def create_app(config: Config, users: UserStore, records, engine, broker,
             return
         await ws.accept(subprotocol="mqtt")
         try:
-            async with websockets.connect(config.mqtt_ws_url, subprotocols=["mqtt"]) as up:
+            async with websockets.connect(config.broker.ws_url, subprotocols=["mqtt"]) as up:
                 async def to_broker():
                     while True:
                         await up.send(await ws.receive_bytes())

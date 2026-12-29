@@ -24,8 +24,8 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 GRADLE_OPTS=-Djava.net.preferIPv4St
 
 Website (from `web/`, on `web-solace`):
 ```bash
-./broker.sh                       # create/start the Solace container (Docker Desktop must be open)
-.venv/bin/python -m pytest -q     # Python tests (broker tests need ./broker.sh)
+../broker/broker.sh               # create broker/broker.env, start the Solace container (Docker Desktop open)
+.venv/bin/python -m pytest -q     # Python tests (broker tests need the broker running)
 node --test tests/*.test.mjs      # JS helper tests
 ./run.sh quick                    # website through a Cloudflare quick tunnel (link changes each run)
 ./run.sh local                    # laptop only, http://localhost:8001
@@ -38,7 +38,10 @@ node --test tests/*.test.mjs      # JS helper tests
   a failing test first.
 - `app/src/main/assets/facenet_512.tflite` is git-ignored (licence unclear, demo only); get it with
   `scripts/get-model.sh`. The web server reads it from there.
-- Never commit `web/.venv/`, `web/data/` (secrets, database, tunnel credentials) or `web/.tools/`.
+- Never commit `web/.venv/`, `web/data/` (secrets, database, tunnel credentials), `web/.tools/` or
+  `broker/broker.env` (broker admin password).
+- Broker address and login: `broker/broker.env` (template `broker/broker.example.env`). Face model:
+  `web/model.env`. Don't hard-code either in Python.
 - Frames are never stored. Photos, alerts and locations live only in `web/data/facefinder.db` until the
   admin deletes them.
 - Solace ports stay bound to 127.0.0.1; only the website goes through the tunnel.

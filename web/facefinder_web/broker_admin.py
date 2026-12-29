@@ -7,9 +7,9 @@ _PHONE_SUB = ["ff/ack/$client-username", "ff/search/$client-username", "ff/alert
 
 
 class BrokerAdmin:
-    def __init__(self, semp_url: str, admin_password: str, vpn: str = "default"):
+    def __init__(self, semp_url: str, admin_password: str, vpn: str = "default", admin_user: str = "admin"):
         self.vpn = vpn
-        self.http = httpx.Client(base_url=semp_url, auth=("admin", admin_password), timeout=15)
+        self.http = httpx.Client(base_url=semp_url, auth=(admin_user, admin_password), timeout=15)
 
     def _send(self, method, path, body=None, ok_status=()):
         r = self.http.request(method, path, json=body)

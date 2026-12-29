@@ -90,3 +90,9 @@ doc disagree, the newer entry wins; note the conflict here.
   flood the public site before logging in.
 - **B8 — A phone keeps running on a weak GPS signal**; only refusing location stops it.
 - Full list of build rulings and deferred review findings: `docs/superpowers/plans/2026-12-29-web-solace-followups.md`.
+- **B9 — Broker and face model are configurable.** The broker lives in its own `broker/` folder;
+  `broker/broker.env` (git-ignored) says where it is (host, ports, VPN, encryption, admin login) and the
+  server reads it at start-up; `run.sh` starts a local broker only when the host is this machine. The face
+  model, its preparation, the face finder's score and the default threshold are in `web/model.env`; the
+  model's input size is read from the file. [user: configurable broker in its own folder, configurable
+  model; Claude: `KEY=value` files readable by both shell and Python, defaults identical to before]

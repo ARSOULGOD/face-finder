@@ -6,7 +6,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mode=${1:-}
 case "$mode" in quick|local) ;; *) echo "usage: ./run.sh quick|local" >&2; exit 2;; esac
-./broker.sh
+# Start the broker here only when broker.env says it is on this machine (the first run creates the file).
+bf=${FF_BROKER_FILE:-../broker/broker.env}
+host=127.0.0.1
+[ -f "$bf" ] && host=$( set -a; . "$bf" >/dev/null 2>&1; echo "${BROKER_HOST:-127.0.0.1}" )
+case "$host" in
+  127.0.0.1|localhost|::1) ../broker/broker.sh ;;
+  *) echo "Broker at $host (from $bf): not started here" ;;
+esac
 mkdir -p data
 tunnel_pid= server_pid=
 trap 'kill $tunnel_pid $server_pid 2>/dev/null || true' EXIT INT TERM
