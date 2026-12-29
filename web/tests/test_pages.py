@@ -83,3 +83,9 @@ def test_camera_page_keeps_the_ids_the_phone_script_uses(client):
 
 def test_admins_cannot_open_phone_pages(client):
     assert as_user(client, "boss", "bosspass").get("/phone/help").status_code == 403
+
+
+def test_phone_stats_carry_their_status_tone(client):
+    html = as_user(client, "boss", "bosspass").get("/admin/phones").text
+    tones = re.findall(r'<div class="stat glass" data-tone="(\w+)"><span class="label">([^<]+)</span>', html)
+    assert tones == [("ok", "Online"), ("warn", "Lost"), ("off", "Offline"), ("search", "In the current search")]

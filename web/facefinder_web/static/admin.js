@@ -209,7 +209,7 @@ async function initPhones(me) {
     const shown = phones.filter(p => p.user.includes(q));
     $("phoneCount").textContent = q ? `${shown.length} of ${phones.length}` : String(phones.length);
     $("phones").replaceChildren(...(shown.length ? shown.map(p => h("tr", {},
-      h("td", {}, h("b", { textContent: p.user }), p.device ? h("span", { className: "mono dim", textContent: `  ${p.device.slice(0, 8)}` }) : null),
+      h("td", {}, h("b", { textContent: p.user }), p.device ? h("span", { className: "mono dim device", textContent: p.device.slice(0, 8) }) : null),
       h("td", {}, pill(p.status)),
       h("td", { className: "num", textContent: ago(Date.now(), p.lastHb) }),
       h("td", { className: p.lastFrameSeq == null ? "num dim" : "num", textContent: p.lastFrameSeq == null ? "—" : p.lastFrameSeq.toLocaleString() }),

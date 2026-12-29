@@ -103,3 +103,10 @@ doc disagree, the newer entry wins; note the conflict here.
   palettes are drawn in `docs/mockups/` (teal, amber) and not applied. [user: name, header with role and
   tabs, glassmorphism, palette, tables, not vibe-coded; Claude: server-filled templates rather than a JS
   framework, one admin script started per page, phone users labelled "User"]
+- **B11 — The site switched to the aqua design.** Palette #E3FDFD, #CBF1F5, #A6E3E9, #71C9CE, with a deep
+  teal (#1F6F74) added for text and buttons because the four colours are too pale to read on. Floating pill
+  header, the current tab a white pill, pill buttons and fields, lighter glass, table headers in small
+  capitals, a status dot on each count card, each phone's device ID under its name. The FOUND screen stays
+  green. The brown, teal, amber and blue mockups stay in `docs/mockups/`. [user: switch to the aqua mockup;
+  Claude: the deep teal, the green FOUND screen]
+
