@@ -72,3 +72,10 @@ doc disagree, the newer entry wins; note the conflict here.
 ## Decided on the user's behalf during the build
 
 (Appended as the build goes; each line says what was decided, why, and what it costs if wrong.)
+- **B1 — Broker runs with 100 connections, not 1,000, for now.** Solace needs 5.51 GiB for 1,000 and
+  Docker Desktop has 4.22 GiB; Solace only accepts 100, 1000, 10000…. Changing Docker Desktop's memory
+  is your setting, so I left it. Cost: about 97 phones at once until Docker Desktop gets ≥ 6 GiB and the
+  container is recreated with 1000 (`web/broker.sh`).
+- **B2 — Steps that need real phones, a classmate or a domain wait for you.** I replace each with the
+  closest laptop-only check (a Python client acting as a phone through the website) and list them as
+  pending. Cost: iPhone- or Android-specific problems show up later.
