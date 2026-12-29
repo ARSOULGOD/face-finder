@@ -26,3 +26,9 @@ def test_settings_all_keys_and_json():
 def test_settings_out_of_range(data, msg):
     with pytest.raises(ValueError, match=re.escape(msg)):
         parse_settings(data, Settings())
+
+
+@pytest.mark.parametrize("key", ["threshold", "jpegQuality", "frameMs", "hbMs"])
+def test_settings_huge_integer_is_value_error(key):
+    with pytest.raises(ValueError):
+        parse_settings({key: 10**400}, Settings())

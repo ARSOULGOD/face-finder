@@ -79,3 +79,19 @@ def test_make_search():
 def test_location_json():
     assert location_json(None) is None
     assert location_json(Location(1.0, 2.0, None)) == {"lat": 1.0, "lon": 2.0, "acc": None}
+
+
+HUGE = "1" + "0" * 400
+
+
+def test_parsers_never_raise_on_hostile_numbers():
+    for field in ("lat", "lon", "acc"):
+        raw = ('{"device":"d","seq":1,"t":1,"loc":{"lat":1,"lon":1,"acc":1,"%s":%s}}' % (field, HUGE)).encode()
+        assert parse_heartbeat(raw) is None
+    f = ('{"device":"d","search":1,"seq":1,"t":1,"jpeg":"","loc":{"lat":1,"lon":1,"acc":%s}}' % HUGE).encode()
+    assert parse_frame(f) is None
+
+
+def test_parsers_never_raise_on_deep_nesting():
+    deep = b"[" * 100_000
+    assert parse_frame(deep) is None and parse_heartbeat(deep) is None and parse_status(deep) is None

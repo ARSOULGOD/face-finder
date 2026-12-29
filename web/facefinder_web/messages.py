@@ -59,13 +59,18 @@ def _int(v, minimum=0):
 
 
 def _float(v, lo, hi):
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and lo <= v <= hi
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return False
+    try:
+        return math.isfinite(float(v)) and lo <= v <= hi  # float() overflows on huge ints
+    except OverflowError:
+        return False
 
 
 def _load(payload: bytes) -> dict | None:
     try:
         d = json.loads(payload)
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
         return None
     return d if isinstance(d, dict) else None
 

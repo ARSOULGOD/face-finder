@@ -12,7 +12,8 @@ class Settings:
 
 def _num(v, lo, hi, integer):
     ok = isinstance(v, int) if integer else isinstance(v, (int, float))
-    return ok and not isinstance(v, bool) and math.isfinite(v) and lo <= v <= hi
+    # compare first: int/float comparison never overflows, math.isfinite(huge int) does
+    return ok and not isinstance(v, bool) and lo <= v <= hi and (not isinstance(v, float) or math.isfinite(v))
 
 
 # key, field, lo, hi, integer, message
