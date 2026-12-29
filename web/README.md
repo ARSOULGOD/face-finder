@@ -27,7 +27,7 @@ cd web
 
 - Usernames: lowercase letters, digits, `_` and `-`, up to 32. Passwords: at least 6 characters.
 - `create-user` only writes to the database. Broker accounts are synced when the server starts, so create
-  users, then (re)start the server. Adding a user on the admin page creates the broker login at once.
+  users, then (re)start the server. Adding a user on the Users tab creates the broker login at once.
 - The broker runs with 100 connections (about 97 phones). 1,000 connections need 5.51 GiB and Docker
   Desktop has 4.22 GiB. For more: raise Docker Desktop's memory to at least 6 GiB, remove the container
   (`docker rm -f ff-solace`), set `BROKER_MAX_CONNECTIONS=1000` in `broker/broker.env` and run
@@ -48,6 +48,24 @@ cd web
 
 The admin opens the admin page on the laptop at `http://localhost:8001` (works in quick mode too), or
 through the same public link as the phones.
+
+## Pages
+
+Every page has the same header: FaceFinder, the tabs for the role, the role (Admin or User), the
+username and Log out. Pages are filled in by the server (`facefinder_web/pages.py`) from
+`static/pages/layout.html` and one fragment per tab; colours, spacing and type are CSS variables at the top
+of `static/style.css`.
+
+| Role | Tab | What it shows |
+|---|---|---|
+| Admin | Search (`/admin/search`) | start a search: name, photos, all phones or chosen ones (with "within N km") |
+| Admin | Alerts | the running search's alerts: snapshot, phone, device, time, score, location |
+| Admin | Phones | online / lost / offline counts, the phone link and QR, every phone, its location log |
+| Admin | History | every search, its photos and alerts; delete one |
+| Admin | Users | add and remove accounts |
+| Admin | Settings | frame and heartbeat interval, JPEG quality, match threshold |
+| User | Camera (`/phone`) | the camera, the search name, connection state, the FOUND screen |
+| User | Help (`/phone/help`) | how to take part |
 
 ## Roles and topics
 

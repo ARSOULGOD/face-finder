@@ -1,4 +1,4 @@
-import { statusLine, searchLine, clientId, deviceId, locationOf, alertText } from "/static/logic.js";
+import { statusLine, searchLine, clientId, deviceId, locationOf, alertText, connection } from "/static/logic.js";
 
 const $ = id => document.getElementById(id);
 const video = $("video");
@@ -10,6 +10,8 @@ let seq = 0, sentAt = new Map(), lastAck = 0, rtt = 0, sending = false, user = "
 function showError(text) { $("error").textContent = text; $("error").hidden = !text; }
 function showSearch() { $("search").textContent = searchLine(search); }
 
+function showConnection(c) { $("conn").textContent = c.label; $("conn").className = `pill ${c.tone}`; }
+
 function stopAll(message) {
   timers.forEach(clearInterval); timers = [];
   if (client) { client.end(true); client = null; }
@@ -19,6 +21,7 @@ function stopAll(message) {
   sending = false;
   $("start").disabled = false;
   $("status").textContent = "";
+  showConnection({ label: "Not started", tone: "off" });
   showError(message || "");
 }
 
@@ -100,7 +103,9 @@ function schedule() {
   timers.forEach(clearInterval);
   timers = [setInterval(heartbeat, settings.hbMs), setInterval(sendFrame, settings.frameMs),
             setInterval(() => {
-              $("status").textContent = statusLine(Date.now(), lastAck, rtt, settings.hbMs, !!client?.connected);
+              const now = Date.now(), up = !!client?.connected;
+              $("status").textContent = statusLine(now, lastAck, rtt, settings.hbMs, up);
+              showConnection(connection(now, lastAck, settings.hbMs, up));
             }, 1000)];
 }
 

@@ -1,0 +1,18 @@
+<div class="head">
+  <div><h1>Settings</h1><p class="sub">Apply to every phone at once. They reset to the defaults when the server restarts.</p></div>
+</div>
+<section class="panel glass narrow-panel">
+  <div class="toolbar"><h2>Search settings</h2></div>
+  <form id="settings" class="panel-body form">
+    <label class="field-row"><span>Frame interval (ms)</span><input id="sFrame" class="field" type="number" min="100" max="10000" step="50">
+      <small class="hint">How often a phone sends a picture. 100–10000.</small></label>
+    <label class="field-row"><span>Heartbeat interval (ms)</span><input id="sHb" class="field" type="number" min="10000" max="300000" step="1000">
+      <small class="hint">How often a phone checks in and reports its location. 10000–300000.</small></label>
+    <label class="field-row"><span>JPEG quality</span><input id="sQ" class="field" type="number" min="0.3" max="0.95" step="0.05">
+      <small class="hint">Lower uses less mobile data. 0.30–0.95.</small></label>
+    <label class="field-row"><span>Match threshold</span><input id="sThr" class="field" type="number" min="0.3" max="0.9" step="0.01">
+      <small class="hint">How alike a face must be to count as the person. 0.30–0.90.</small></label>
+    <div class="form-actions"><button class="btn primary" type="submit">Save</button></div>
+    <p id="setMsg" class="msg" hidden></p>
+  </form>
+</section>

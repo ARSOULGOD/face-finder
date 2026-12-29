@@ -54,3 +54,25 @@ export function shrinkSize(width, height, bytes, maxSide = 4096, maxBytes = 8_00
   if (scale === 1 && bytes <= maxBytes) return null;
   return { w: Math.round(width * scale), h: Math.round(height * scale) };
 }
+
+// "12 s ago", "3 min ago", "2 h ago", or "never" when there is no time.
+export function ago(nowMs, t) {
+  if (t == null) return "never";
+  const s = Math.max(0, Math.round((nowMs - t) / 1000));
+  if (s < 60) return `${s} s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  return `${Math.floor(s / 3600)} h ago`;
+}
+
+const STATUS = { online: ["Online", "ok"], lost: ["Lost", "warn"], offline: ["Offline", "off"] };
+export function statusPill(status) {
+  const [label, tone] = STATUS[status] || STATUS.offline;
+  return { label, tone };
+}
+
+// The phone's connection pill: the same thresholds as statusLine.
+export function connection(nowMs, lastAckMs, hbMs, connected) {
+  if (!connected) return { label: "Reconnecting", tone: "off" };
+  if (nowMs - lastAckMs > 2 * hbMs + 5000) return { label: "Not answering", tone: "warn" };
+  return { label: "Connected", tone: "ok" };
+}

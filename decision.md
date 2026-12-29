@@ -96,3 +96,10 @@ doc disagree, the newer entry wins; note the conflict here.
   model, its preparation, the face finder's score and the default threshold are in `web/model.env`; the
   model's input size is read from the file. [user: configurable broker in its own folder, configurable
   model; Claude: `KEY=value` files readable by both shell and Python, defaults identical to before]
+- **B10 — UI redesign: FaceFinder with a header, tabs and tables.** Each admin tab is its own page
+  (Search, Alerts, Phones, History, Users, Settings; the phone has Camera and Help), built by the server
+  from one layout so the header never differs. Frosted-glass panels in the palette #6F5849, #A78B71,
+  #E5BF89, #F6EBCE; all values are CSS variables, so a new palette is one block of `style.css`. Two other
+  palettes are drawn in `docs/mockups/` (teal, amber) and not applied. [user: name, header with role and
+  tabs, glassmorphism, palette, tables, not vibe-coded; Claude: server-filled templates rather than a JS
+  framework, one admin script started per page, phone users labelled "User"]

@@ -1,0 +1,35 @@
+<div class="head">
+  <div><h1>Phones</h1><p class="sub">Every phone account, its last heartbeat and where it was.</p></div>
+  <button id="clearAll" class="btn" type="button">Clear all location logs</button>
+</div>
+<div class="stats">
+  <div class="stat glass"><span class="label">Online</span><b id="statOnline">0</b></div>
+  <div class="stat glass"><span class="label">Lost</span><b id="statLost">0</b></div>
+  <div class="stat glass"><span class="label">Offline</span><b id="statOffline">0</b></div>
+  <div class="stat glass"><span class="label">In the current search</span><b id="statSearch">0</b></div>
+</div>
+<section id="link" class="panel glass link-card">
+  <div class="panel-body link-body">
+    <div><span class="label">Phone link</span><p id="url" class="link-url">Not running through a tunnel</p>
+      <p class="sub">Phones open this link, log in and tap Start. It changes each time the tunnel restarts.</p>
+      <button id="copy" class="btn" type="button" hidden>Copy link</button></div>
+    <img id="qr" class="qr" alt="QR code for the phone link" hidden>
+  </div>
+</section>
+<section class="panel glass">
+  <div class="toolbar"><h2>All phones</h2><span id="phoneCount" class="count"></span><span class="spacer"></span>
+    <input id="filter" class="field" type="search" placeholder="Filter by name" aria-label="Filter phones by name"></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Phone</th><th scope="col">Status</th><th scope="col" class="num">Last heartbeat</th>
+      <th scope="col" class="num">Last frame</th><th scope="col">Location</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody id="phones"></tbody>
+  </table></div>
+</section>
+<section id="locs" class="panel glass" hidden>
+  <div class="toolbar"><h2 id="locsTitle">Locations</h2><span class="spacer"></span><button id="locsClose" class="btn ghost" type="button">Close</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Time</th><th scope="col">Location</th></tr></thead>
+    <tbody id="locsRows"></tbody>
+  </table></div>
+</section>
+<p id="phonesMsg" class="msg" hidden></p>

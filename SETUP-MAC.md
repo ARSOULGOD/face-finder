@@ -106,7 +106,7 @@ It asks for the password twice:
 .venv/bin/python -m facefinder_web.manage create-user arnav --role admin
 ```
 
-Phone users are added later on the admin page (that also creates their broker login at once).
+Phone users are added later on the admin's Users tab (that also creates their broker login at once).
 
 ## 7. Run the demo
 
@@ -116,7 +116,7 @@ caffeinate -dims ./run.sh quick
 
 - `caffeinate` keeps the Mac awake while the demo runs; keep it plugged in and online.
 - It prints a link like `https://<words>.trycloudflare.com`. Phones open that link; the admin opens
-  `http://localhost:8001` on the Mac (the admin page also shows the link, a QR code and a Copy button).
+  `http://localhost:8001` on the Mac (the admin's Phones tab also shows the link, a QR code and a Copy button).
 - The link changes every time `run.sh` restarts: send the new one to the phones.
 - Stop with Ctrl-C. The broker keeps running; `docker stop ff-solace` stops it too.
 - For the Mac alone, without the tunnel: `./run.sh local`, then open `http://localhost:8001`.

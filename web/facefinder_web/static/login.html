@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Face Finder: log in</title>
+<title>Log in · FaceFinder</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-<h1>Face Finder</h1>
-<p class="error" id="error" hidden>Wrong username or password.</p>
-<form method="post" action="/login">
-  <label>Username <input name="username" autocomplete="username" autocapitalize="none" required></label>
-  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-  <button type="submit">Log in</button>
-</form>
+<body class="login">
+<main class="login-card glass">
+  <div class="brand"><span class="mark"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1.5 5V2.5a1 1 0 0 1 1-1H5M11 1.5h2.5a1 1 0 0 1 1 1V5M14.5 11v2.5a1 1 0 0 1-1 1H11M5 14.5H2.5a1 1 0 0 1-1-1V11"/><circle cx="8" cy="7" r="2.2"/><path d="M4.6 12.2c.8-1.4 2-2.1 3.4-2.1s2.6.7 3.4 2.1"/></svg></span>FaceFinder</div>
+  <h1>Log in</h1>
+  <p class="sub">Use the username and password your admin gave you.</p>
+  <form method="post" action="/login" class="form">
+    <label class="field-row"><span>Username</span><input class="field" name="username" autocomplete="username" autocapitalize="none" required></label>
+    <label class="field-row"><span>Password</span><input class="field" name="password" type="password" autocomplete="current-password" required></label>
+    <p class="msg error" id="error" hidden>Wrong username or password.</p>
+    <button class="btn primary" type="submit">Log in</button>
+  </form>
+</main>
 <script>
 if (new URLSearchParams(location.search).get("error")) document.getElementById("error").hidden = false;
 </script>

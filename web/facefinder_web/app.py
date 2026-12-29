@@ -7,10 +7,11 @@ from pathlib import Path
 import segno
 import websockets
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, WebSocket
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from . import pages
 from .config import Config
 from .engine import MAX_PHOTO_BYTES, MAX_PHOTOS, alert_json
 from .settings import parse_settings, settings_json
@@ -95,11 +96,21 @@ def create_app(config: Config, users: UserStore, records, engine, broker,
 
     @app.get("/phone")
     def phone_page(user: User = Depends(require("phone"))):
-        return FileResponse(STATIC / "phone.html")
+        return HTMLResponse(pages.render("phone", "camera", user.username))
+
+    @app.get("/phone/help")
+    def phone_help(user: User = Depends(require("phone"))):
+        return HTMLResponse(pages.render("phone", "help", user.username))
 
     @app.get("/admin")
-    def admin_page(user: User = Depends(require("admin"))):
-        return FileResponse(STATIC / "admin.html")
+    def admin_home(user: User = Depends(require("admin"))):
+        return _redirect("/admin/search")
+
+    @app.get("/admin/{page}")
+    def admin_page(page: str, user: User = Depends(require("admin"))):
+        if page not in pages.tab_pages("admin"):
+            raise HTTPException(404)
+        return HTMLResponse(pages.render("admin", page, user.username))
 
     @app.get("/api/me")
     def me(user: User = Depends(current_user)):

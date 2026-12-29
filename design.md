@@ -33,6 +33,9 @@ Admin browser ── same website: start searches, pick phones, watch alerts, hi
   sees phones online/lost/offline with locations, live alerts with snapshots, and the history.
 - **Events (MQTT topics):** `ff/frames/{user}`, `ff/hb/{user}`, `ff/ack/{user}`, `ff/search/{user}`,
   `ff/alert/{user}`, `ff/status/{user}` (last will), `ff/admin/alerts`, `ff/admin/phones`.
+- **Pages:** one header on every page (FaceFinder, the role's tabs, Admin or User, Log out). Admin tabs:
+  Search, Alerts, Phones, History, Users, Settings. Phone tabs: Camera, Help. Glass panels and tables;
+  the palette is CSS variables in `web/facefinder_web/static/style.css`. Mockups: `docs/mockups/`.
 - **Storage:** SQLite on the laptop: accounts, searches with photos, alerts with snapshots, location log.
   Frames are never stored.
 - **Reach:** `run.sh quick` (free changing link) now; `run.sh fixed` (own domain) before the remote demo.

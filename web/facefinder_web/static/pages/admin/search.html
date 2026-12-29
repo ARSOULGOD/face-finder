@@ -1,0 +1,40 @@
+<div class="head">
+  <div><h1>Search</h1><p class="sub">Choose the person, then the phones that should look for them.</p></div>
+</div>
+<section id="running" class="panel glass running" hidden>
+  <div class="panel-body running-body">
+    <div class="running-who"><span class="label">Searching for</span><h2 id="runName"></h2><p class="sub" id="runScope"></p></div>
+    <div id="faces" class="faces"></div>
+    <div class="row-actions"><button id="change" class="btn" type="button">Change phones</button><button id="stop" class="btn danger" type="button">Stop search</button></div>
+  </div>
+</section>
+<div class="grid">
+  <section id="starter" class="panel glass">
+    <div class="toolbar"><h2>Person</h2></div>
+    <div class="panel-body form">
+      <label class="field-row"><span>Name</span><input id="name" class="field" autocomplete="off" placeholder="Shivi Sharma"></label>
+      <label class="field-row"><span>Photos</span><input id="photos" class="field file" type="file" accept="image/*" multiple>
+        <small class="hint">Up to 5 clear photos. Close-ups, group photos and sideways photos all work.</small></label>
+    </div>
+  </section>
+  <section class="panel glass">
+    <div class="toolbar">
+      <h2>Phones</h2><span class="spacer"></span>
+      <div class="segmented" role="radiogroup" aria-label="Send the search to">
+        <label><input type="radio" name="scope" value="all" checked><span>All phones</span></label>
+        <label><input type="radio" name="scope" value="some"><span>Selected</span></label>
+      </div>
+    </div>
+    <div class="panel-body near">
+      <span>Tick phones within</span><input id="km" class="field narrow" type="number" min="0" value="10" aria-label="Distance in km">
+      <span>km of</span><select id="centre" class="field" aria-label="Phone to measure from"></select>
+      <button id="near" class="btn" type="button">Tick</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col" class="check"><span class="sr-only">Chosen</span></th><th scope="col">Phone</th>
+        <th scope="col">Status</th><th scope="col">Location</th><th scope="col" class="num">Last seen</th></tr></thead>
+      <tbody id="picker"></tbody>
+    </table></div>
+  </section>
+</div>
+<div class="page-actions"><p id="searchMsg" class="msg" hidden></p><button id="start" class="btn primary" type="button">Start search</button></div>
