@@ -69,4 +69,4 @@ Code map (`app/src/main/java/com/example/facefinder/`):
 
 ## Web version
 
-The `web-solace` branch adds a website version: any phone's browser (iPhone or Android) streams camera frames and its location through a Solace broker to a Python server on the laptop, which finds the chosen person and alerts the phone that saw them and the admin. Setup, running, capacity and the consent note are in [`web/README.md`](web/README.md).
+The `web-solace` branch adds a website version: any phone's browser (iPhone or Android) streams camera frames and its location through a Solace broker to a Python server on the laptop, which finds the chosen person and alerts the phone that saw them and the admin. Setup, running, capacity and the consent note are in [`web/README.md`](web/README.md). To move it onto a MacBook (Apple Silicon), follow [`SETUP-MAC.md`](SETUP-MAC.md).
