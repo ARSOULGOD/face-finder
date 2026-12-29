@@ -68,6 +68,8 @@ doc disagree, the newer entry wins; note the conflict here.
   meeting.** Decisions made that way are added below. [user, 2026-12-29]
 - **P4 — Private GitHub repository**, `main` = Android app, `web-solace` = website (it also contains
   the app it grew from). [user: new repo, two branches; Claude: private, branch names]
+- **P5 — FaceFinder may continue as a product after the demo.** `PRODUCT.md` describes the website
+  (platform web); the Android app stays as it is. Who the product is for is still open. [user, 2026-12-30]
 
 ## Decided on the user's behalf during the build
 
