@@ -10,7 +10,7 @@ from .matcher import annotate, decode_jpeg, encode_jpeg
 from .messages import (ADMIN_ALERTS, ADMIN_PHONES, Search, location_json, make_ack, make_search,
                        parse_frame, parse_heartbeat, parse_status, topic, user_of)
 from .phones import PhoneRegistry
-from .records import Photo, Records, SearchRecord
+from .records import AlertRecord, Photo, Records, SearchRecord
 from .settings import Settings
 from .tracker import PhoneTracker
 
@@ -23,6 +23,13 @@ USERS_TTL_MS = 1000  # phone_users() hits SQLite; frames arrive at several per s
 
 def now_ms() -> int:
     return int(time.time() * 1000)
+
+
+def alert_json(a: AlertRecord, name: str) -> tuple[dict, dict]:
+    """(phone alert, admin alert) as sent on MQTT; the admin API lists the same admin shape."""
+    phone = {"id": a.id, "name": name, "score": a.score, "frameSeq": a.frame_seq, "t": a.t}
+    return phone, {**phone, "searchId": a.search_id, "user": a.user, "device": a.device,
+                   "loc": location_json(a.loc), "image": f"/api/alerts/{a.id}/image"}
 
 
 class Engine:
@@ -187,11 +194,10 @@ class Engine:
                 return
             score = float(best.similarity)
             aid = self._records.add_alert(search.id, user, f.device, score, f.seq, now, f.loc, snapshot)
-            alert = {"id": aid, "name": search.name, "score": score, "frameSeq": f.seq, "t": now}
-            self._publish(topic("alert", user), json.dumps(alert).encode())
-            self._publish(ADMIN_ALERTS, json.dumps({
-                **alert, "searchId": search.id, "user": user, "device": f.device,
-                "loc": location_json(f.loc), "image": f"/api/alerts/{aid}/image"}).encode())
+            phone, admin = alert_json(AlertRecord(aid, search.id, user, f.device, score, f.seq, now, f.loc),
+                                      search.name)
+            self._publish(topic("alert", user), json.dumps(phone).encode())
+            self._publish(ADMIN_ALERTS, json.dumps(admin).encode())
 
     def phones(self) -> list[dict]:
         with self._lock:

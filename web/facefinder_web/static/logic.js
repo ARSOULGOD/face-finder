@@ -28,3 +28,17 @@ export function locationOf(position) {
   const c = position.coords;
   return { lat: c.latitude, lon: c.longitude, acc: c.accuracy == null ? null : Math.round(c.accuracy) };
 }
+
+export function distanceKm(a, b) {
+  const rad = d => d * Math.PI / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+// Users whose last location is within km of the centre user's (the centre included).
+export function nearby(phones, centerUser, km) {
+  const c = phones.find(p => p.user === centerUser)?.loc;
+  if (!c) return [];
+  return phones.filter(p => p.loc && distanceKm(c, p.loc) <= km).map(p => p.user);
+}

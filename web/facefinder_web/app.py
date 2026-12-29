@@ -1,14 +1,19 @@
 """The website: login, sessions, role guards and the pages. Later tasks add the MQTT proxy and admin APIs."""
 import asyncio
+import io
+import json
 from pathlib import Path
 
+import segno
 import websockets
-from fastapi import Depends, FastAPI, Form, HTTPException, Request, WebSocket
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, WebSocket
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from .config import Config
+from .engine import MAX_PHOTO_BYTES, MAX_PHOTOS, alert_json
+from .settings import parse_settings, settings_json
 from .users import LoginThrottle, User, UserStore
 
 STATIC = Path(__file__).parent / "static"
@@ -16,6 +21,16 @@ STATIC = Path(__file__).parent / "static"
 
 def _redirect(url: str) -> RedirectResponse:
     return RedirectResponse(url, status_code=303)
+
+
+def _bad(message: str) -> JSONResponse:
+    return JSONResponse({"error": message}, status_code=400)
+
+
+def _image(data: bytes | None) -> Response:
+    if data is None:
+        raise HTTPException(404)
+    return Response(data, media_type="image/jpeg")
 
 
 def create_app(config: Config, users: UserStore, records, engine, broker,
@@ -88,6 +103,141 @@ def create_app(config: Config, users: UserStore, records, engine, broker,
     @app.get("/api/me")
     def me(user: User = Depends(current_user)):
         return {"username": user.username, "role": user.role, "brokerPassword": user.broker_password}
+
+    admin = Depends(require("admin"))
+
+    @app.get("/api/users", dependencies=[admin])
+    def list_users():
+        return [{"username": u.username, "role": u.role} for u in users.all()]
+
+    @app.post("/api/users", status_code=201)
+    def add_user(body: dict, _: User = admin):
+        try:
+            u = users.add(str(body.get("username", "")), str(body.get("password", "")), str(body.get("role", "")))
+        except ValueError as e:
+            return _bad(str(e))
+        broker.put_user(u.username, u.broker_password, u.role)
+        return Response(status_code=201)
+
+    @app.delete("/api/users/{name}")
+    def remove_user(name: str, me: User = admin):
+        if name == me.username:
+            return _bad("You can't remove yourself.")
+        if not users.remove(name):
+            raise HTTPException(404)
+        broker.delete_user(name)
+        s = engine.active
+        if s is not None and s.phones is not None and name in s.phones:
+            left = [p for p in s.phones if p != name]
+            if left:
+                engine.set_phones(left)
+            else:
+                engine.stop_search()  # nobody chosen is left; never widen to all phones
+        return Response(status_code=204)
+
+    @app.post("/api/search")
+    def start_search(name: str = Form(""), phones: str = Form("all"),
+                     photos: list[UploadFile] = File(default=[]), me: User = admin):
+        try:
+            chosen = None if phones == "all" else json.loads(phones)
+            if chosen is not None and (not isinstance(chosen, list) or not all(isinstance(p, str) for p in chosen)):
+                raise ValueError
+        except ValueError:
+            return _bad("Pick at least one phone.")
+        if len(photos) > MAX_PHOTOS:
+            return _bad("Pick at most 5 photos.")
+        raw = [f.file.read(MAX_PHOTO_BYTES + 1) for f in photos]  # stop reading past the limit
+        try:
+            sid, note = engine.start_search(name, raw, chosen, me.username)
+        except ValueError as e:
+            return _bad(str(e))
+        return {"id": sid, "name": name.strip(), "note": note}
+
+    @app.get("/api/search", dependencies=[admin])
+    def current_search():
+        s = engine.active
+        if s is None:
+            return None
+        return {"id": s.id, "name": s.name, "phones": s.phones,
+                "faces": [f"/api/searches/{s.id}/photos/{i}?kind=face" for i in range(len(s.photos))]}
+
+    @app.put("/api/search/phones", dependencies=[admin])
+    def change_phones(body: dict):
+        try:
+            engine.set_phones(body.get("phones"))
+        except ValueError as e:
+            return _bad(str(e))
+        return {}
+
+    @app.delete("/api/search", status_code=204, dependencies=[admin])
+    def stop_search():
+        engine.stop_search()
+
+    @app.get("/api/searches", dependencies=[admin])
+    def history():
+        return records.searches()
+
+    @app.get("/api/searches/{sid}/photos/{i}", dependencies=[admin])
+    def search_photo(sid: int, i: int, kind: str = "photo"):
+        if kind not in ("photo", "face"):
+            raise HTTPException(404)
+        return _image(records.photo(sid, i, kind))
+
+    @app.get("/api/searches/{sid}/alerts", dependencies=[admin])
+    def search_alerts(sid: int):
+        found = [s for s in records.searches() if s["id"] == sid]
+        if not found:
+            raise HTTPException(404)
+        return [alert_json(a, found[0]["name"])[1] for a in records.alerts(sid)]
+
+    @app.delete("/api/searches/{sid}", dependencies=[admin])
+    def delete_search(sid: int):
+        if engine.active is not None and engine.active.id == sid:
+            engine.stop_search()
+        if not records.delete_search(sid):
+            raise HTTPException(404)
+        return Response(status_code=204)
+
+    @app.get("/api/alerts/{aid}/image", dependencies=[admin])
+    def alert_image(aid: int):
+        return _image(records.alert_image(aid))
+
+    @app.get("/api/phones", dependencies=[admin])
+    def phones():
+        return engine.phones()
+
+    @app.get("/api/phones/{user}/locations", dependencies=[admin])
+    def phone_locations(user: str):
+        return records.locations(user)
+
+    @app.delete("/api/phones/{user}/locations", status_code=204, dependencies=[admin])
+    def clear_locations(user: str):
+        records.clear_locations(user)
+
+    @app.get("/api/settings", dependencies=[admin])
+    def get_settings():
+        return settings_json(engine.settings)
+
+    @app.put("/api/settings", dependencies=[admin])
+    def put_settings(body: dict):
+        try:
+            new = parse_settings(body, engine.settings)
+        except ValueError as e:
+            return _bad(str(e))
+        engine.set_settings(new)
+        return settings_json(new)
+
+    @app.get("/api/link", dependencies=[admin])
+    def link():
+        return {"url": app.state.public_url}
+
+    @app.get("/api/link/qr.svg", dependencies=[admin])
+    def link_qr():
+        if not app.state.public_url:
+            raise HTTPException(404)
+        buf = io.BytesIO()
+        segno.make(app.state.public_url).save(buf, kind="svg", scale=4, xmldecl=False)
+        return Response(buf.getvalue(), media_type="image/svg+xml")
 
     @app.websocket("/mqtt")
     async def mqtt_proxy(ws: WebSocket):

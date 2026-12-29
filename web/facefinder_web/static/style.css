@@ -5,3 +5,14 @@ button { padding: .5rem 1rem; }
 .error { color: #b00020; }
 body.phone video { width: 100%; max-height: 40vh; background: #000; margin: .5rem 0; }
 .found { background: #0a7d2c; color: #fff; padding: 1rem; font-size: 1.4rem; text-align: center; }
+body.admin { max-width: 60rem; }
+body.admin section { margin: 1.5rem 0; border-top: 1px solid #ccc; }
+body.admin input, body.admin select { display: inline-block; width: auto; }
+body.admin label { display: inline-block; margin: .25rem .5rem .25rem 0; }
+label.inline { display: inline; }
+input.narrow { width: 5rem; }
+table { border-collapse: collapse; }
+td, th { padding: .25rem .6rem; text-align: left; border-bottom: 1px solid #eee; }
+.thumb { height: 4rem; margin: 0 .25rem .25rem 0; }
+.snap { height: 5rem; }
+.offline { color: #777; }
