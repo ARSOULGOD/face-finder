@@ -4,7 +4,7 @@
 
 **Goal:** Any phone's browser streams camera frames over MQTT through a Solace broker to a Python server
 that finds the chosen person and alerts that phone and the admin, with admin/phone roles, heartbeats and
-per-phone identification.
+per-phone identification, reached from anywhere through a Cloudflare quick tunnel.
 
 **Architecture:** A FastAPI website on the laptop serves the pages and forwards `/mqtt` WebSockets to a
 Solace PubSub+ Standard container (ports bound to 127.0.0.1). A paho-mqtt client inside the same server
@@ -13,8 +13,8 @@ faces) on a worker thread, and publishes acks and alerts. Roles are enforced by 
 Solace ACL profiles using `$client-username`.
 
 **Tech Stack:** Python 3.12, FastAPI + uvicorn, paho-mqtt 2, ai-edge-litert, opencv-python-headless,
-NumPy, httpx, pytest; plain HTML/JS with mqtt.js 5.18.1; Node 24 `node --test` for JS helpers; Docker
-Desktop running `solace/solace-pubsub-standard`; cloudflared for tunnel mode.
+NumPy, httpx, segno, pytest; plain HTML/JS with mqtt.js 5.18.1; Node 24 `node --test` for JS helpers; Docker
+Desktop running `solace/solace-pubsub-standard`; cloudflared quick tunnel for phones.
 
 **Spec:** `docs/superpowers/specs/2026-12-29-web-solace-design.md`
 
@@ -23,7 +23,7 @@ Desktop running `solace/solace-pubsub-standard`; cloudflared for tunnel mode.
 - All new code lives under `web/`; the Android app (`app/`) is not touched. Package `web/facefinder_web/`.
 - Python: `web/.venv` (already created, packages installed). Run Python tests from `web/` with
   `.venv/bin/python -m pytest -q`; JS tests with `node --test tests/`. Pin installed versions in
-  `web/requirements.txt` (Task 1).
+  `web/requirements.txt` (Task 1), including `segno`.
 - Git-ignore (root `.gitignore`): `web/.venv/`, `web/data/`, `web/.tools/`, `__pycache__/`, `.pytest_cache/`.
 - No downloads beyond those already done, except Task 6's two public-domain test portraits.
   mqtt.js is served from `web/facefinder_web/static/vendor/mqtt.min.js`, never a CDN.
@@ -31,17 +31,24 @@ Desktop running `solace/solace-pubsub-standard`; cloudflared for tunnel mode.
   `127.0.0.1:8080:8080` (SEMP), `127.0.0.1:1883:1883` (MQTT), `127.0.0.1:8000:8000` (MQTT WebSocket);
   message VPN `default`; SEMP base `http://127.0.0.1:8080/SEMP/v2/config`.
 - Topics: `ff/frames/{user}`, `ff/hb/{user}`, `ff/ack/{user}`, `ff/alert/{user}`, `ff/status/{user}`,
-  `ff/admin/alerts`, `ff/admin/phones`. All QoS 0, never retained.
-- Payloads (JSON, camelCase): frame `{"device","seq","t","jpeg"(base64),"loc":{"lat","lon","acc"}|null}`;
+  `ff/search`, `ff/admin/alerts`, `ff/admin/phones`. All QoS 0, never retained. Only the server publishes
+  `ff/search`; every phone may subscribe to it.
+- Payloads (JSON, camelCase): frame `{"device","search","seq","t","jpeg"(base64),"loc":{"lat","lon","acc"}|null}`;
   heartbeat `{"device","seq","t"}`; status (last will) `{"device","online":false}`;
-  ack `{"seq"|null,"t","settings":{"frameMs","hbMs"}}`; phone alert `{"id","name","score","frameSeq","t"}`;
+  ack `{"seq"|null,"t","settings":{"frameMs","hbMs","jpegQuality"},"search":{"id","name"}|null}`;
+  search `{"search":{"id","name"}|null,"t"}`; phone alert `{"id","name","score","frameSeq","t"}`;
   admin alert = phone alert + `{"user","device","loc","image":"/api/alerts/{id}/image"}`;
   admin phones `{"phones":[{"user","device","status","lastHb","lastFrameSeq","loc"}]}`.
-- Defaults: frame every 500 ms (100–10000), heartbeat 60000 ms (10000–300000), threshold 0.50
-  (0.30–0.90); online while last heartbeat ≤ 2×hb + 5000 ms old; 3 of last 5 frames, 5000 ms cooldown
+- Defaults: frame every 500 ms (100–10000), heartbeat 60000 ms (10000–300000), JPEG quality 0.7
+  (0.30–0.95), threshold 0.50 (0.30–0.90); online while last heartbeat ≤ 2×hb + 5000 ms old; 3 of last 5 frames, 5000 ms cooldown
   per phone; 3 largest faces; 10% crop margin; 160×160 RGB bilinear; references scaled to ≤ 1280 px long
-  side; ≤ 5 photos, each ≤ 10 MB; frame JPEG ≤ 1,000,000 bytes; phone JPEG 640 px wide, quality 0.7;
-  newest 50 alerts kept.
+  side; ≤ 5 photos, each ≤ 10 MB; frame JPEG ≤ 1,000,000 bytes; phone JPEG 640 px wide; newest 50 alerts
+  kept; search numbers start at 1 and only grow.
+- Reach: phones connect only through `run.sh tunnel` (Cloudflare quick tunnel to the website); `run.sh
+  local` is for the laptop alone. No same-Wi-Fi mode and no self-signed certificates. Only the website
+  goes through the tunnel.
+- Login throttle (the site is public): 5 failed logins for one username within 5 minutes block that
+  username for 5 minutes, answered with the same "Wrong username or password."
 - Usernames match `^[a-z0-9_-]{1,32}$`; `ff-server` (the server's broker login) and `default` are reserved.
 - Exact copy: "Wrong username or password." · "Username: lowercase letters, digits, _ and - only, up to 32." ·
   "Password: at least 6 characters." · "That username is taken." · "Role must be admin or phone." ·
@@ -49,10 +56,11 @@ Desktop running `solace/solace-pubsub-standard`; cloudflared for tunnel mode.
   "Each photo must be under 10 MB." · "Couldn't open that photo. Try another one." ·
   "No face found in this photo. Try another one." · "None of these photos had a usable face. Try others." ·
   "Frame interval: 100–10000 ms." · "Heartbeat interval: 10000–300000 ms." · "Threshold: 0.30–0.90." ·
+  "JPEG quality: 0.30–0.95." · "Waiting for the admin to start a search" · "Searching for {name}" ·
   "Passwords don't match." · phone status "connected · last ack {n} s ago · round trip {ms} ms",
   "server not answering", "disconnected, retrying" · banner "FOUND {name}" / "score {0.00}".
-- Frames are never written to disk. `web/data/` holds only `config.json`, `users.json` and the LAN
-  certificate.
+- Frames are never written to disk. `web/data/` holds only `config.json`, `users.json` and
+  `public_url.txt`.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Review Focus
@@ -63,8 +71,8 @@ Desktop running `solace/solace-pubsub-standard`; cloudflared for tunnel mode.
 3. A phone user the admin removes must lose broker access, including an already open connection (Task 1).
 4. The same phone open in two tabs must not knock itself off in a reconnect loop: each page load gets its
    own MQTT client ID (Task 5).
-5. Changing the person must clear every phone's 3-of-5 history so old hits can't trigger an alert for the
-   new person (Task 7).
+5. Changing the person must clear every phone's 3-of-5 history, and frames still carrying the old search
+   number must be dropped, so nothing alerts for the previous person (Task 7).
 
 ---
 
@@ -156,6 +164,12 @@ def test_phone_hears_only_its_own_alerts(broker, users):
     assert subscribe(alice, "ff/alert/t-alice") and not subscribe(alice, "ff/alert/t-bob")
     assert not subscribe(alice, "ff/frames/#")
 
+def test_only_server_announces_searches(broker, users, config):
+    server = connect(SERVER_USER, config.server_mqtt_password); alice = connect("t-alice", users["t-alice"])
+    assert subscribe(alice, "ff/search")
+    start collecting "ff/search" on both; alice.publish("ff/search", b"forged"); server.publish("ff/search", b"real")
+    assert alice's collected == [b"real"] and server's collected == [b"real"]
+
 def test_admin_reads_only_admin_topics(broker, users):
     boss = connect("t-boss", users["t-boss"])
     assert subscribe(boss, "ff/admin/#") and not subscribe(boss, "ff/frames/#")
@@ -175,7 +189,7 @@ Run: `cd web && .venv/bin/python -m pytest tests/test_broker_admin.py -q`
   /msgVpns/default/clientUsernames/default` `{"enabled": false}`; ACL profiles (create if missing):
   `ff-phone` (connect allow, publish and subscribe disallow; publish exceptions, syntax `mqtt`:
   `ff/frames/$client-username`, `ff/hb/$client-username`, `ff/status/$client-username`; subscribe
-  exceptions: `ff/ack/$client-username`, `ff/alert/$client-username`), `ff-admin` (publish disallow,
+  exceptions: `ff/ack/$client-username`, `ff/alert/$client-username`, `ff/search`), `ff-admin` (publish disallow,
   subscribe disallow except `ff/admin/#`), `ff-server` (all allow); then `put_user(SERVER_USER, …)` with
   profile `ff-server`.
 - Create-if-missing = `POST`, treating a SEMP error whose `meta.error.status` is `ALREADY_EXISTS` as
@@ -189,7 +203,7 @@ Run: `cd web && .venv/bin/python -m pytest tests/test_broker_admin.py -q`
   If Step 10 shows an open connection survives, also disconnect it through the SEMP action API
   (`/SEMP/v2/action/msgVpns/{vpn}/clients/{clientName}/disconnect`) for every client of that username.
 
-- [ ] **Step 10: Run all tests — Expected: 8 passed, 0 skipped**
+- [ ] **Step 10: Run all tests — Expected: 9 passed, 0 skipped**
 
 Run: `cd web && .venv/bin/python -m pytest -q`
 
@@ -209,13 +223,16 @@ Also commit `web/models/face_detection_yunet_2023mar.onnx` and `web/facefinder_w
   - `messages`: `topic(kind: str, user: str) -> str`; `user_of(topic: str) -> tuple[str, str] | None`;
     `ADMIN_ALERTS`, `ADMIN_PHONES`; `MAX_JPEG = 1_000_000`;
     `Location(lat: float, lon: float, acc: float | None)`;
-    `Frame(device: str, seq: int, t: int, jpeg: bytes, loc: Location | None)`;
+    `Frame(device: str, search: int, seq: int, t: int, jpeg: bytes, loc: Location | None)`;
+    `Search(id: int, name: str)`;
     `Heartbeat(device: str, seq: int, t: int)`; `parse_frame(payload: bytes) -> Frame | None`;
     `parse_heartbeat(payload: bytes) -> Heartbeat | None`; `parse_status(payload: bytes) -> bool | None`;
-    `make_ack(hb_seq: int | None, now_ms: int, settings: Settings) -> bytes`;
+    `make_ack(hb_seq: int | None, now_ms: int, settings: Settings, search: Search | None) -> bytes`;
+    `make_search(search: Search | None, now_ms: int) -> bytes`; `SEARCH = "ff/search"`;
     `location_json(loc: Location | None) -> dict | None`.
-  - `settings`: `Settings(frame_ms: int = 500, hb_ms: int = 60000, threshold: float = 0.5)` frozen;
-    `parse_settings(data: dict, current: Settings) -> Settings` (keys `frameMs`, `hbMs`, `threshold`, each
+  - `settings`: `Settings(frame_ms: int = 500, hb_ms: int = 60000, jpeg_quality: float = 0.7,
+    threshold: float = 0.5)` frozen;
+    `parse_settings(data: dict, current: Settings) -> Settings` (keys `frameMs`, `hbMs`, `jpegQuality`, `threshold`, each
     optional; raises `ValueError` with the exact copy); `settings_json(s) -> dict`.
   - `phones`: `phone_status(now_ms: int, last_hb_ms: int | None, hb_ms: int, offline: bool) -> str`
     (`"online"`/`"lost"`/`"offline"`); `PhoneRegistry` with `heartbeat(user, device, now_ms)`,
@@ -231,23 +248,26 @@ def test_topics():
     assert user_of("ff/admin/alerts") is None and user_of("ff/frames/a/b") is None
 
 def test_parse_frame_valid():
-    p = json.dumps({"device": "d1", "seq": 7, "t": 1000, "jpeg": base64.b64encode(b"\xff\xd8x").decode(),
+    p = json.dumps({"device": "d1", "search": 2, "seq": 7, "t": 1000, "jpeg": base64.b64encode(b"\xff\xd8x").decode(),
                     "loc": {"lat": 12.9, "lon": 77.6, "acc": 15}}).encode()
-    assert parse_frame(p) == Frame("d1", 7, 1000, b"\xff\xd8x", Location(12.9, 77.6, 15.0))
+    assert parse_frame(p) == Frame("d1", 2, 7, 1000, b"\xff\xd8x", Location(12.9, 77.6, 15.0))
 
 @pytest.mark.parametrize("change", [  # each makes a valid frame invalid
     {"seq": "7"}, {"seq": True}, {"seq": -1}, {"device": ""}, {"device": "x" * 65},
     {"jpeg": "not base64!"}, {"jpeg": base64.b64encode(b"x" * 1_000_001).decode()},
-    {"loc": {"lat": 91, "lon": 0}}, {"t": None}])
+    {"loc": {"lat": 91, "lon": 0}}, {"t": None}, {"search": None}, {"search": "2"}])
 def test_parse_frame_rejects(change): ...  # -> None
 def test_parse_frame_rejects_non_json(): assert parse_frame(b"\x00garbage") is None
 def test_heartbeat_and_status(): parse_heartbeat valid -> Heartbeat("d1", 3, 5); parse_status(b'{"device":"d1","online":false}') is False
 def test_make_ack():
-    assert json.loads(make_ack(3, 5000, Settings())) == {"seq": 3, "t": 5000, "settings": {"frameMs": 500, "hbMs": 60000}}
+    assert json.loads(make_ack(3, 5000, Settings(), Search(2, "Shivi"))) == {"seq": 3, "t": 5000,
+        "settings": {"frameMs": 500, "hbMs": 60000, "jpegQuality": 0.7}, "search": {"id": 2, "name": "Shivi"}}
+def test_make_search_stopped(): assert json.loads(make_search(None, 9)) == {"search": None, "t": 9}
 
 def test_settings_partial_update(): parse_settings({"frameMs": 1000}, Settings()) == Settings(frame_ms=1000)
 @pytest.mark.parametrize("data,msg", [({"frameMs": 99}, "Frame interval: 100–10000 ms."),
     ({"hbMs": 300001}, "Heartbeat interval: 10000–300000 ms."), ({"threshold": 0.95}, "Threshold: 0.30–0.90."),
+    ({"jpegQuality": 0.2}, "JPEG quality: 0.30–0.95."),
     ({"frameMs": "fast"}, "Frame interval: 100–10000 ms.")])
 def test_settings_out_of_range(data, msg): ...  # pytest.raises(ValueError, match=re.escape(msg))
 
@@ -283,7 +303,8 @@ Run: `cd web && .venv/bin/python -m pytest tests/test_messages.py tests/test_set
   - `engine.now_ms() -> int`.
   - `engine.Engine(matcher, publish: Callable[[str, bytes], None], clock: Callable[[], int] = now_ms,
     max_alerts: int = 50)` with, in this task: `on_message(topic: str, payload: bytes) -> None`,
-    `tick() -> None`, `settings` (property), `set_settings(s: Settings) -> None`, `phones() -> list[dict]`.
+    `tick() -> None`, `settings` (property), `set_settings(s: Settings) -> None`, `phones() -> list[dict]`,
+    `search` (property, `Search | None`; always None until Task 7). Every ack carries the current search.
     `matcher` is stored for Task 7 (may be None in tests here). Frames already update the registry and the
     per-user waiting slot (`self._pending[user] = frame`, newest replaces older).
   - `bus.Bus(host: str, port: int, username: str, password: str, on_message: Callable[[str, bytes], None])`
@@ -295,7 +316,8 @@ Run: `cd web && .venv/bin/python -m pytest tests/test_messages.py tests/test_set
 ```python
 def test_heartbeat_gets_ack_and_admin_update(engine, sent):
     engine.on_message("ff/hb/alice", hb(seq=4))
-    assert ("ff/ack/alice", {"seq": 4, "t": NOW, "settings": {"frameMs": 500, "hbMs": 60000}}) in decoded(sent)
+    assert ("ff/ack/alice", {"seq": 4, "t": NOW, "settings": {"frameMs": 500, "hbMs": 60000, "jpegQuality": 0.7},
+                             "search": None}) in decoded(sent)
     assert last_phones(sent)[0]["status"] == "online"
 def test_last_will_marks_offline(engine, sent): hb then status online:false -> phones()[0]["status"] == "offline"
 def test_tick_reports_lost_once(engine, sent, clock):
@@ -305,7 +327,8 @@ def test_tick_reports_lost_once(engine, sent, clock):
 def test_settings_change_pushes_ack_to_online_phones_only(...):   # alice online, bob lost
     engine.set_settings(Settings(frame_ms=1000))
     acks = [(t, p) for t, p in decoded(sent) if t.startswith("ff/ack/")]
-    assert acks == [("ff/ack/alice", {"seq": None, "t": NOW2, "settings": {"frameMs": 1000, "hbMs": 60000}})]
+    assert acks == [("ff/ack/alice", {"seq": None, "t": NOW2,
+                     "settings": {"frameMs": 1000, "hbMs": 60000, "jpegQuality": 0.7}, "search": None})]
 def test_bad_messages_ignored(engine, sent):
     for t, p in [("ff/hb/alice", b"junk"), ("ff/other/alice", b"{}"), ("ff/frames/alice", b"{}")]:
         engine.on_message(t, p)
@@ -316,7 +339,8 @@ def test_bad_messages_ignored(engine, sent):
 
 - [ ] **Step 3: Implement the heartbeat side of `Engine`.** Thread-safe (one `threading.Lock`): it is
 called from the paho thread, the HTTP threads and later the worker. `tick()` also logs, at INFO, one line
-per online phone: `"{user}: {n/elapsed:.1f} frames/s"` (frames counted since the previous tick).
+per online phone: `"{user}: {n/elapsed:.1f} frames/s, {avg KB:.0f} KB/frame"` (frames counted since the
+previous tick; the KB figure is the data-use measurement).
 
 - [ ] **Step 4: Run — Expected: pass**
 
@@ -351,6 +375,9 @@ passed topic and payload bytes; publishing while disconnected drops the message.
     `users.UserStore(path: Path)` with `add(username, password, role) -> User` (raises `ValueError` with
     the exact copy), `remove(username) -> bool`, `get(username) -> User | None`,
     `check(username, password) -> User | None`, `all() -> list[User]`.
+  - `users.LoginThrottle(max_failures: int = 5, window_ms: int = 300_000, clock=now_ms)` with
+    `blocked(username) -> bool`, `failed(username)`, `succeeded(username)`; `POST /login` checks it first
+    and answers a blocked username exactly like a wrong password.
   - `app.create_app(config: Config, users: UserStore, engine: Engine, broker) -> FastAPI`. Session via
     Starlette `SessionMiddleware(secret_key=config.session_secret, https_only=True, same_site="strict")`,
     session key `"user"`. Helpers `current_user(request) -> User | None`; guards `require(role)`:
@@ -378,6 +405,10 @@ def test_duplicate -> "That username is taken."; def test_short_password -> "Pas
 def test_bad_role -> "Role must be admin or phone."
 def test_persists_privately(path): reopen -> get works; mode 0o600
 def test_remove(store): True then False
+def test_throttle_blocks_after_five(clock): 5 x failed("boss") -> blocked("boss") and not blocked("alice")
+def test_throttle_releases_after_window(clock): ...advance 300_001 -> not blocked
+def test_throttle_success_clears(clock): 4 failed, succeeded, 4 failed -> not blocked
+def test_login_blocked_looks_like_wrong_password(client): 5 wrong posts, then the right password -> 303 "/login?error=1"
 
 # app (TestClient(app, base_url="https://testserver"), users boss/admin, alice/phone)
 def test_root_logged_out_goes_to_login(client): r = client.get("/", follow_redirects=False); r.status_code == 303 and r.headers["location"] == "/login"
@@ -430,7 +461,10 @@ login page is a plain form posting to `/login`.
     `clientId(user, device, rand = () => Math.random().toString(36).slice(2, 6)) -> string`
     (`"{user}-{first 8 of device}-{rand()}"`), `deviceId(storage) -> string` (creates and keeps
     `ff-device` in `storage` with `crypto.randomUUID()`).
-  - `run.sh lan|tunnel|local`.
+  - `logic.js` also: `searchLine(search) -> string` (`"Waiting for the admin to start a search"` for null,
+    `"Searching for Shivi"`).
+  - `python -m facefinder_web` also takes `--public-url URL` (shown on the admin page in Task 8).
+  - `run.sh tunnel|local`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -456,6 +490,8 @@ test("disconnected", () => assert.equal(statusLine(1, 0, 80, 60_000, false), "di
 test("client ids differ per page load", () => {                       // Review Focus 4
   assert.equal(clientId("alice", "0123456789abcdef", () => "ab12"), "alice-01234567-ab12");
   assert.notEqual(clientId("alice", "0123456789abcdef"), clientId("alice", "0123456789abcdef")); });
+test("search line", () => { assert.equal(searchLine(null), "Waiting for the admin to start a search");
+  assert.equal(searchLine({id: 2, name: "Shivi"}), "Searching for Shivi"); });
 test("device id is kept", () => { const s = new Map(); const st = {getItem: k => s.get(k) ?? null, setItem: (k, v) => s.set(k, v)};
   assert.equal(deviceId(st), deviceId(st)); });
 ```
@@ -471,32 +507,30 @@ test("device id is kept", () => { const s = new Map(); const st = {getItem: k =>
 `wss://{location.host}/mqtt` (`ws://` on http), `username`, `password: brokerPassword`,
 `clientId(...)`, `clean: true`, `keepalive: 30`, `reconnectPeriod: 2000`, `protocolVersion: 4`, will
 `{topic: "ff/status/{user}", payload: '{"device":…,"online":false}', qos: 0, retain: false}`. Subscribe
-`ff/ack/{user}`. A Start button gets the back camera (`facingMode: {ideal: "environment"}`, video element
+`ff/ack/{user}` and `ff/search`; the current search comes from `ff/search` and from every ack, and the page
+shows `searchLine(search)`. A Start button gets the back camera (`facingMode: {ideal: "environment"}`, video element
 `playsinline muted autoplay`). Heartbeat right after connecting and every `hbMs`; remember send times by
-seq to compute round trip. Every `frameMs`, unless the previous frame is still being sent: draw the video
-to a 640-px-wide canvas, `toBlob("image/jpeg", 0.7)`, publish the frame JSON (`loc: null` for now). Acks
-update `frameMs`/`hbMs`. Status line from `statusLine` refreshed every second. Log out publishes
+seq to compute round trip. Only while a search is on, every `frameMs`, unless the previous frame is still
+being sent: draw the video to a 640-px-wide canvas, `toBlob("image/jpeg", jpegQuality)`, publish the frame
+JSON with the current search id (`loc: null` for now). Acks update `frameMs`/`hbMs`/`jpegQuality`. Status line from `statusLine` refreshed every second. Log out publishes
 `{"device":…,"online":false}` to `ff/status/{user}`, ends the MQTT connection, then posts `/logout`.
 
 - [ ] **Step 5: Run the whole suite and the JS tests — Expected: all pass, 0 skipped**
 
-- [ ] **Step 6: Write `run.sh`.** `lan`: `./broker.sh`; laptop address from
-`ip -4 route get 1.1.1.1` (the `src` field); if `data/lan.crt` is missing or for another address, make
-it with `openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=facefinder -addext
-"subjectAltName=IP:$IP,DNS:localhost"` into `data/lan.crt`/`data/lan.key`; start the server on
-`0.0.0.0:8443` with them; print `https://$IP:8443`. `tunnel`: server on `127.0.0.1:8001`, then
-`.tools/cloudflared tunnel --url http://127.0.0.1:8001` and print its `trycloudflare.com` link.
-`local`: server on `127.0.0.1:8001`, print `http://localhost:8001`. Ctrl-C stops everything it started
-except the broker.
+- [ ] **Step 6: Write `run.sh`.** Both modes run `./broker.sh` first and bind the server to
+`127.0.0.1:8001` only. `tunnel`: start `.tools/cloudflared tunnel --url http://127.0.0.1:8001` with its
+output in `data/cloudflared.log`, wait up to 60 s for a `https://…trycloudflare.com` link in it, write the
+link to `data/public_url.txt`, start the server with `--public-url` set to it, and print the link.
+`local`: server only, print `http://localhost:8001`. Ctrl-C stops everything it started except the broker.
 
 - [ ] **Step 7: Checkpoint with the user — real phones.** Create a phone user
 (`.venv/bin/python -m facefinder_web.manage create-user phone1 --role phone`, the user types the
-password), `./run.sh lan`, and ask the user to open the printed address on an iPhone and an Android phone,
-accept the certificate warning, log in and tap Start.
-Expected: each phone shows "connected · last ack … · round trip … ms"; the server log shows
-`phone1: ~2.0 frames/s`. If the iPhone cannot connect in LAN mode, repeat with `./run.sh tunnel`.
-Record in the ledger which modes worked on which phone and the round-trip times; README gets them in
-Task 10.
+password), `./run.sh tunnel`, and ask the user to open the printed link on an iPhone and an Android phone
+(one on mobile data), log in and tap Start. To exercise frames before Task 7 exists, publish a test
+search from the laptop as the server user (`ff/search` with `{"search": {"id": 1, "name": "Test"}}`).
+Expected: each phone shows "Waiting for the admin to start a search", then "Searching for Test" and
+"connected · last ack … · round trip … ms"; the server log shows `phone1: ~2.0 frames/s, … KB/frame`.
+Record in the ledger the round-trip times and KB per frame for each phone; README gets them in Task 10.
 
 - [ ] **Step 8: Commit** — `git commit -m "Web: phones stream frames through the website to Solace"`
 
@@ -576,7 +610,8 @@ with OpenCV's sample default score threshold, `setInputSize` per image; boxes fr
     admin page); `engine.Alert(id: int, user, device, name, score: float, frame_seq: int, t: int,
     loc: Location | None, image: bytes)`.
   - `Engine` adds: `set_target(name: str, photos: list[bytes]) -> str | None` (returns the note; raises
-    `ValueError` with the exact copy), `clear_target()`, `target` (property), `process_pending() -> int`
+    `ValueError` with the exact copy; starts search `Search(previous id + 1, name)` and publishes it on
+    `ff/search`), `clear_target()` (search becomes None, published on `ff/search`), `target` (property), `process_pending() -> int`
     (matches every waiting frame, returns how many), `start()` (worker thread that waits on an event and
     calls `process_pending`), `alerts() -> list[Alert]` (newest first), `alert(id) -> Alert | None`,
     `clear_alerts()`.
@@ -606,6 +641,10 @@ def test_bad_jpeg_does_not_stop_matching():            # Review Focus 2
 def test_new_person_clears_history():                  # Review Focus 5
     two hits; engine.set_target("Other", [jpeg]); one hit -> no alert
 def test_threshold_from_settings(): set_settings(threshold=0.8); three 0.71 frames -> no alert
+def test_search_is_announced(): set_target("Shivi") -> ("ff/search", {"search": {"id": 1, "name": "Shivi"}, "t": NOW});
+    set_target("Other") -> id 2; clear_target() -> {"search": None, ...}; a heartbeat ack then carries "search": None
+def test_old_search_frames_dropped():                  # Review Focus 5
+    set_target("A"); set_target("B"); three hit frames with search=1 -> stub.seen == [] and no alert
 def test_keeps_newest_50_alerts(); def test_clear_alerts()
 @pytest.mark.parametrize("photos,results,error", [
     ([b"junk"], [...], "Couldn't open that photo. Try another one."),
@@ -643,7 +682,9 @@ threshold tuning in Task 10). `__main__` now builds the real `FaceMatcher` and c
   - `GET /api/target` → `{"name", "faces": ["/api/target/faces/0", …]}` or `null`; `POST /api/target`
     multipart `name` + `photos` (≤ 5 files, each ≤ 10 MB, else the exact copy) → `{"name", "note"}`;
     `GET /api/target/faces/{i}` → `image/jpeg`; `DELETE /api/target` → 204.
-  - `GET /api/settings` / `PUT /api/settings` → `{"frameMs", "hbMs", "threshold"}`.
+  - `GET /api/settings` / `PUT /api/settings` → `{"frameMs", "hbMs", "jpegQuality", "threshold"}`.
+  - `GET /api/link` → `{"url": str | null}` (the `--public-url`); `GET /api/link/qr.svg` → `image/svg+xml`
+    QR code of it from `segno`, 404 when there is no link. `create_app` gains `public_url: str | None = None`.
   - `GET /api/phones` → the engine's phone list; `GET /api/alerts` → admin alert JSON list, newest first,
     no image bytes; `GET /api/alerts/{id}/image` → `image/jpeg` or 404; `DELETE /api/alerts` → 204.
 
@@ -662,7 +703,9 @@ def test_remove_user(admin_client, broker): 204; broker.calls[-1] == ("delete_us
 def test_cannot_remove_self(admin_client): DELETE /api/users/boss -> 400 {"error": "You can't remove yourself."}
 def test_set_target(admin_client): two photos -> 200 {"name": "Shivi", "note": None}; GET /api/target faces has 2 urls; face url -> image/jpeg
 def test_photo_too_big(admin_client): 10 MB + 1 byte -> 400 {"error": "Each photo must be under 10 MB."}
-def test_settings_roundtrip(admin_client): PUT {"frameMs": 1000} -> 200 {"frameMs": 1000, "hbMs": 60000, "threshold": 0.5}
+def test_settings_roundtrip(admin_client): PUT {"frameMs": 1000} -> 200 {"frameMs": 1000, "hbMs": 60000, "jpegQuality": 0.7, "threshold": 0.5}
+def test_link_and_qr(admin_client_with_url): /api/link -> {"url": "https://x.trycloudflare.com"}; qr.svg starts with b"<svg" or b"<?xml"
+def test_no_link_no_qr(admin_client): /api/link -> {"url": None}; qr.svg -> 404
 def test_settings_invalid_unchanged(admin_client): PUT {"threshold": 2} -> 400 "Threshold: 0.30–0.90."; GET unchanged
 def test_alerts_listing_and_image(admin_client, engine): after a stubbed alert: list has 1 without bytes; image -> image/jpeg; /api/alerts/99/image -> 404; DELETE -> list empty
 ```
@@ -671,19 +714,21 @@ def test_alerts_listing_and_image(admin_client, engine): after a stubbed alert: 
 
 - [ ] **Step 3: Implement the routes.** Read uploads with a size cap (stop reading past 10 MB).
 
-- [ ] **Step 4: Implement the admin page.** Sections: Person (name, multi-file picker `accept="image/*"`,
+- [ ] **Step 4: Implement the admin page.** At the top: the public link as text and its QR code (or "Not
+running through the tunnel" when there is none). Sections: Person (name, multi-file picker `accept="image/*"`,
 Set, current faces, note or error, Clear), Phones (user, device, status, last heartbeat as "N s ago", last
 frame number, location as plain "lat, lon (±acc m)" — no map links), Alerts (snapshot, user, device,
 frame number, time, score, location; Clear), Users (add form with role select; list with Remove), Settings
-(frame interval ms, heartbeat s, threshold; Save; errors shown). Initial data from the APIs; live updates
+(frame interval ms, heartbeat s, JPEG quality, threshold; Save; errors shown). Initial data from the APIs; live updates
 from MQTT as the admin (`/api/me` broker password, client id `clientId(user, "admin-page")`), subscribed to
 `ff/admin/#`: alerts are prepended, phones re-rendered.
 
 - [ ] **Step 5: Run the whole suite — Expected: all pass, 0 skipped**
 
-- [ ] **Step 6: Manual check** — `./run.sh local`, log in as the admin at `http://localhost:8001`, set a
+- [ ] **Step 6: Manual check** — `./run.sh tunnel`, log in as the admin at `http://localhost:8001`, check
+the link and QR code (scanning it opens the login page on a phone), set a
 person from `tests/data/face_a.jpg`, add and remove a user, change the frame interval. Expected: no errors
-in the browser console; a phone left running from Task 5 shows its status change live.
+in the browser console; a phone left running shows "Searching for …" and its status changes live.
 
 - [ ] **Step 7: Commit** — `git commit -m "Web: admin page"`
 
@@ -743,11 +788,13 @@ people, change `Settings.threshold`'s default and the `Global Constraints` value
 numbers in the commit message. Otherwise leave it.
 
 - [ ] **Step 3: Write `web/README.md`**: what it is (the whiteboard flow), first-time setup (Docker
-Desktop open, `./broker.sh`, `create-user` for the admin), running (`run.sh lan|tunnel|local` and which
-worked on iPhone/Android from Task 5), roles and topics table, heartbeat rules, what is stored and for how
-long, the consent note ("everyone in front of a phone is sent to the laptop"), the demo checklist (laptop
-charged, Docker Desktop running, hotspot fallback, phones logged in and on "connected", person set, a test
-alert before the audience arrives), and tests (`pytest`, `node --test`).
+Desktop open, `./broker.sh`, `create-user` for the admin), running (`run.sh tunnel|local`; the link
+changes every run, phones scan the QR code; a fixed link needs a named tunnel and a domain on Cloudflare,
+not done), roles and topics table, heartbeat and search rules, data use per phone measured in Task 5, what
+is stored and for how long, the consent note ("everyone in front of a phone is sent to the laptop, through
+Cloudflare"), the demo checklist (laptop charged and online with a phone hotspot as backup internet, Docker
+Desktop running, phones logged in and on "connected", person set, a test alert before the audience
+arrives), and tests (`pytest`, `node --test`).
 
 - [ ] **Step 4: Run every test — Expected: all pass, 0 skipped**
 
