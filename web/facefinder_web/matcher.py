@@ -21,6 +21,8 @@ class FaceHit(NamedTuple):
 
 
 def decode_jpeg(data: bytes) -> np.ndarray | None:
+    if not data:  # imdecode raises on an empty buffer
+        return None
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     return img if img is not None and img.size else None
 

@@ -58,6 +58,7 @@ def test_different_people_score_low(m, face_a, face_b):
 
 def test_decode_garbage():
     assert decode_jpeg(b"not a jpeg") is None
+    assert decode_jpeg(b"") is None
 
 
 def test_encode_decode_roundtrip(face_a):
