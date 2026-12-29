@@ -39,3 +39,29 @@ def test_heartbeat_over_broker_gets_ack(broker, config, tmp_path):
         if phone: phone.loop_stop(); phone.disconnect()
         if bus: bus.stop()
         broker.delete_user(user)
+
+
+def test_phone_with_server_client_id_does_not_drop_the_server(broker, config, tmp_path):
+    user, pw = f"t-bus-{secrets.token_hex(4)}", secrets.token_urlsafe(12)
+    broker.put_user(user, pw, "phone")
+    bus = Bus(config.mqtt_host, config.mqtt_port, SERVER_USER, config.server_mqtt_password, lambda t, p: None)
+    import paho.mqtt.client as mqtt, time
+    evil = None
+    try:
+        drops = []
+        bus._c.on_disconnect = lambda *a: drops.append(a)
+        bus.start()
+        for _ in range(50):
+            if bus._c.is_connected(): break
+            time.sleep(0.1)
+        assert bus._c.is_connected()
+        evil = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="ff-server")
+        evil.username_pw_set(user, pw)
+        evil.connect(config.mqtt_host, config.mqtt_port, keepalive=30)
+        evil.loop_start()
+        time.sleep(3)
+        assert bus._c.is_connected() and not drops  # no knock-off, not even a quick reconnect
+    finally:
+        if evil: evil.loop_stop(); evil.disconnect()
+        bus.stop()
+        broker.delete_user(user)

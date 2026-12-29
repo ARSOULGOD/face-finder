@@ -47,8 +47,21 @@ async function loadLink() {
 }
 
 // ---- search
-function renderPicker() {
+let pickerKey = "";
+// rebuild only when the phone list or the ticks changed (force); otherwise just refresh the text,
+// so an open dropdown and tick-box clicks survive the 5 s refresh
+function renderPicker(force) {
   const lastAt = p => p.lastHb ? `${Math.round((Date.now() - p.lastHb) / 1000)} s ago` : "never";
+  const key = phones.map(p => p.user).join("\n");
+  if (!force && key === pickerKey) {
+    [...$("picker").rows].forEach((row, i) => {
+      const p = phones[i];
+      row.className = p.status === "online" ? "" : "offline";
+      [p.user, p.status, place(p.loc), lastAt(p)].forEach((t, j) => { row.cells[j + 1].textContent = t; });
+    });
+    return;
+  }
+  pickerKey = key;
   $("picker").replaceChildren(...phones.map(p => h("tr", { className: p.status === "online" ? "" : "offline" },
     h("td", {}, h("input", { type: "checkbox", checked: ticked.has(p.user), onchange: e => {
       e.target.checked ? ticked.add(p.user) : ticked.delete(p.user);
@@ -76,7 +89,7 @@ function renderSearch() {
     ticked = new Set(running.phones || []);
     document.querySelector(`input[name=scope][value=${running.phones ? "some" : "all"}]`).checked = true;
   }
-  renderPicker();
+  renderPicker(true);
 }
 
 async function loadSearch() {
@@ -88,7 +101,7 @@ async function loadSearch() {
 $("near").onclick = () => {
   ticked = new Set(nearby(phones, $("centre").value, Number($("km").value) || 0));
   document.querySelector("input[name=scope][value=some]").checked = true;
-  renderPicker();
+  renderPicker(true);
 };
 
 $("start").onclick = () => guarded("searchMsg", async () => {
@@ -182,12 +195,12 @@ $("addUser").onsubmit = e => {
 // ---- settings
 async function loadSettings() {
   const s = await api("GET", "/api/settings");
-  $("sFrame").value = s.frameMs; $("sHb").value = s.hbMs / 1000; $("sQ").value = s.jpegQuality; $("sThr").value = s.threshold;
+  $("sFrame").value = s.frameMs; $("sHb").value = s.hbMs; $("sQ").value = s.jpegQuality; $("sThr").value = s.threshold;
 }
 $("settings").onsubmit = e => {
   e.preventDefault();
   guarded("setMsg", async () => {
-    await api("PUT", "/api/settings", { frameMs: Number($("sFrame").value), hbMs: Math.round(Number($("sHb").value) * 1000),
+    await api("PUT", "/api/settings", { frameMs: Number($("sFrame").value), hbMs: Number($("sHb").value),
       jpegQuality: Number($("sQ").value), threshold: Number($("sThr").value) });
     await loadSettings();
   });

@@ -1,6 +1,8 @@
 """The server's paho-mqtt connection to the broker."""
 from typing import Callable
 
+import secrets
+
 import paho.mqtt.client as mqtt
 
 SUBSCRIPTIONS = ("ff/frames/+", "ff/hb/+", "ff/status/+")
@@ -11,7 +13,7 @@ class Bus:
                  on_message: Callable[[str, bytes], None]):
         self._host, self._port = host, port
         self._on_message = on_message
-        self._c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="ff-server")
+        self._c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"ff-server-{secrets.token_hex(4)}")
         self._c.username_pw_set(username, password)
         self._c.reconnect_delay_set(1, 10)
         self._c.on_connect = self._connected

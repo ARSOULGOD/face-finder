@@ -17,6 +17,9 @@ from .records import Records
 from .users import UserStore
 
 
+log = logging.getLogger(__name__)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="facefinder_web")
     p.add_argument("--host", default="127.0.0.1")
@@ -40,7 +43,10 @@ def main() -> None:
 
     def ticker():
         while not stop.wait(5):
-            engine.tick()
+            try:
+                engine.tick()
+            except Exception:
+                log.exception("tick failed")
     stop = threading.Event()
     threading.Thread(target=ticker, daemon=True).start()
     try:

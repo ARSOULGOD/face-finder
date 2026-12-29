@@ -36,7 +36,8 @@ def _image(data: bytes | None) -> Response:
 def create_app(config: Config, users: UserStore, records, engine, broker,
                public_url: str | None = None, throttle: LoginThrottle | None = None) -> FastAPI:
     throttle = throttle or LoginThrottle()
-    app = FastAPI()
+    # the body is read before any login check, so cap it: five photos plus form overhead
+    app = FastAPI(max_body_size=MAX_PHOTOS * MAX_PHOTO_BYTES + 1_000_000)
     app.add_middleware(SessionMiddleware, secret_key=config.session_secret,
                        https_only=True, same_site="strict")
     app.state.config, app.state.users, app.state.records = config, users, records

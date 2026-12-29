@@ -16,6 +16,7 @@ function stopAll(message) {
   if (stream) stream.getTracks().forEach(t => t.stop());
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
   stream = watchId = position = null;
+  sending = false;
   $("start").disabled = false;
   $("status").textContent = "";
   showError(message || "");
@@ -122,7 +123,10 @@ function connect(me) {
 $("start").addEventListener("click", async () => {
   $("start").disabled = true;
   showError("");
-  audio = new (window.AudioContext || window.webkitAudioContext)();
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+  } catch { /* no sound, carry on */ }
   wake();
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
@@ -135,6 +139,7 @@ $("start").addEventListener("click", async () => {
         position = p;
         if (first) ok(p);
       }, err => {
+        if (err.code !== 1) return;  // only a refusal stops us; otherwise keep the last position
         if (position) stopAll("Turn on location to start");  // location stopped later
         else no(err);
       }, { enableHighAccuracy: true });

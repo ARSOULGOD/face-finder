@@ -16,7 +16,7 @@ if [ "$mode" = quick ]; then
   pids+=($!)
   link=
   for _ in $(seq 60); do
-    link=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' data/cloudflared.log | head -1 || true)
+    link=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' data/cloudflared.log | grep -v '^https://api\.' | head -1 || true)
     [ -n "$link" ] && break
     sleep 1
   done

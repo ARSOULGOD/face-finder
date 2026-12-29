@@ -123,3 +123,9 @@ def test_unknown_usernames_leave_no_throttle_entries(tmp_path, store, recording_
     assert throttle._fails == {}
     login(c, "boss", "nope")
     assert list(throttle._fails) == ["boss"]
+
+
+def test_oversized_body_rejected_before_login_check(client):
+    r = client.put("/api/settings", content=b"x" * (60 * 1024 * 1024),
+                   headers={"content-type": "application/json"})
+    assert r.status_code == 413
