@@ -32,6 +32,9 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(_hash(password, base64.b64decode(salt)), base64.b64decode(digest))
 
 
+_DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
+
+
 @dataclass(frozen=True)
 class User:
     username: str
@@ -45,7 +48,7 @@ class UserStore:
         self.db = db
 
     def add(self, username: str, password: str, role: str) -> User:
-        if not NAME_RE.match(username):
+        if not NAME_RE.fullmatch(username):
             raise ValueError("Username: lowercase letters, digits, _ and - only, up to 32.")
         if username in RESERVED:
             raise ValueError("That username is taken.")
@@ -74,7 +77,10 @@ class UserStore:
 
     def check(self, username: str, password: str) -> User | None:
         user = self.get(username)
-        return user if user and verify_password(password, user.password_hash) else None
+        # Unknown user: still do the scrypt work so timing doesn't reveal which names exist.
+        if not verify_password(password, user.password_hash if user else _DUMMY_HASH):
+            return None
+        return user
 
     def all(self) -> list[User]:
         with self.db.transaction() as c:

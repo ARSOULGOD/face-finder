@@ -55,7 +55,7 @@ def test_broker_passwords_random(store):
     assert a.password_hash != b.password_hash
 
 
-@pytest.mark.parametrize("name", ["Alice", "a/b", "", "x" * 33, "a b"])
+@pytest.mark.parametrize("name", ["Alice", "a/b", "", "x" * 33, "a b", "alice\n"])
 def test_bad_username(store, name):
     with pytest.raises(ValueError, match=USERNAME):
         store.add(name, "secret2", "phone")
@@ -123,3 +123,12 @@ def test_throttle_success_clears(clock):
     for _ in range(4):
         th.failed("boss")
     assert not th.blocked("boss")
+
+
+def test_unknown_user_still_does_scrypt_work(store, monkeypatch):
+    from facefinder_web import users
+    calls = []
+    real = users.verify_password
+    monkeypatch.setattr(users, "verify_password", lambda p, h: calls.append(h) or real(p, h))
+    assert store.check("ghost", "secret1") is None
+    assert len(calls) == 1
