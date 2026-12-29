@@ -1,7 +1,9 @@
 """The website: login, sessions, role guards and the pages. Later tasks add the MQTT proxy and admin APIs."""
+import asyncio
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
+import websockets
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
@@ -86,6 +88,36 @@ def create_app(config: Config, users: UserStore, records, engine, broker,
     @app.get("/api/me")
     def me(user: User = Depends(current_user)):
         return {"username": user.username, "role": user.role, "brokerPassword": user.broker_password}
+
+    @app.websocket("/mqtt")
+    async def mqtt_proxy(ws: WebSocket):
+        name = ws.session.get("user")
+        if not name or users.get(name) is None:
+            await ws.close(4401)
+            return
+        await ws.accept(subprotocol="mqtt")
+        try:
+            async with websockets.connect(config.mqtt_ws_url, subprotocols=["mqtt"]) as up:
+                async def to_broker():
+                    while True:
+                        await up.send(await ws.receive_bytes())
+
+                async def to_phone():
+                    async for msg in up:
+                        await ws.send_bytes(msg if isinstance(msg, bytes) else msg.encode())
+
+                tasks = [asyncio.ensure_future(to_broker()), asyncio.ensure_future(to_phone())]
+                _, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                for t in pending:
+                    t.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)  # a side that ended is not an error
+        except (OSError, websockets.WebSocketException):
+            pass  # broker unreachable: just drop the phone, it reconnects
+        finally:
+            try:
+                await ws.close()
+            except Exception:
+                pass  # the phone is already gone
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

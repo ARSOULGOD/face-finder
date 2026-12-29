@@ -53,3 +53,10 @@ class BrokerAdmin:
         path = f"/msgVpns/{self.vpn}/clientUsernames/{username}"
         self._send("PATCH", path, {"enabled": False}, ok_status=("NOT_FOUND",))
         self._send("DELETE", path, ok_status=("NOT_FOUND",))
+
+
+def sync_broker(broker, users, server_password: str) -> None:
+    """Make the broker's logins match the user table (run at every start)."""
+    broker.ensure_setup(server_password)
+    for u in users.all():
+        broker.put_user(u.username, u.broker_password, u.role)
