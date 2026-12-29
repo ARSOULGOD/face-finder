@@ -12,6 +12,7 @@ from .bus import Bus
 from .config import DEFAULT_DATA_DIR, load_or_create
 from .db import Database
 from .engine import Engine
+from .matcher import FaceMatcher
 from .records import Records
 from .users import UserStore
 
@@ -30,10 +31,11 @@ def main() -> None:
     users, records = UserStore(db), Records(db)
     broker = BrokerAdmin(config.semp_url, config.broker_admin_password)
     sync_broker(broker, users, config.server_mqtt_password)
-    matcher = None  # the real FaceMatcher arrives with Task 8
+    matcher = FaceMatcher(config.facenet_path, config.yunet_path)
     bus = Bus(config.mqtt_host, config.mqtt_port, SERVER_USER, config.server_mqtt_password,
               lambda topic, payload: engine.on_message(topic, payload))
     engine = Engine(matcher, bus.publish, records, users.phone_users)
+    engine.start()
     bus.start()
 
     def ticker():
