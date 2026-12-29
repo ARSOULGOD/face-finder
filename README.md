@@ -65,3 +65,7 @@ Code map (`app/src/main/java/com/example/facefinder/`):
 - Only scan people who have agreed to take part.
 - Face Finder's own code never stores or uploads photos or faces. The reference photos and snapshots stay in memory and are gone when you tap Change or close the app.
 - Google's ML Kit library adds an internet permission. It never sends images or detection results, but when the phone is online it sends performance and usage metrics to Google ([ML Kit terms](https://developers.google.com/ml-kit/terms)). For a fully offline demo, turn on airplane mode: the app works the same.
+
+## Web version
+
+The `web-solace` branch adds a website version: any phone's browser (iPhone or Android) streams camera frames and its location through a Solace broker to a Python server on the laptop, which finds the chosen person and alerts the phone that saw them and the admin. Setup, running, capacity and the consent note are in [`web/README.md`](web/README.md).

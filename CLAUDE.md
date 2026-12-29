@@ -26,7 +26,7 @@ Website (from `web/`, on `web-solace`):
 ```bash
 ./broker.sh                       # create/start the Solace container (Docker Desktop must be open)
 .venv/bin/python -m pytest -q     # Python tests (broker tests need ./broker.sh)
-node --test tests/                # JS helper tests
+node --test tests/*.test.mjs      # JS helper tests
 ./run.sh quick                    # website through a Cloudflare quick tunnel (link changes each run)
 ./run.sh local                    # laptop only, http://localhost:8001
 .venv/bin/python -m facefinder_web.manage create-user NAME --role admin|phone
