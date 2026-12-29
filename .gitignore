@@ -6,3 +6,8 @@ local.properties
 .idea/
 .kotlin/
 .superpowers/
+web/.venv/
+web/data/
+web/.tools/
+__pycache__/
+.pytest_cache/
