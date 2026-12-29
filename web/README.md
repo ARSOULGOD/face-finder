@@ -26,7 +26,7 @@ cd web
 
 - Usernames: lowercase letters, digits, `_` and `-`, up to 32. Passwords: at least 6 characters.
 - `create-user` only writes to the database. Broker accounts are synced when the server starts, so create
-  users, then (re)start the server.
+  users, then (re)start the server. Adding a user on the admin page creates the broker login at once.
 - The broker runs with 100 connections (about 97 phones). 1,000 connections need 5.51 GiB and Docker
   Desktop has 4.22 GiB. For more: raise Docker Desktop's memory to at least 6 GiB, remove the container
   (`docker rm -f ff-solace`) and recreate it with `system_scaling_maxconnectioncount=1000` in
@@ -44,6 +44,9 @@ cd web
 `run.sh` starts the broker, the tunnel (quick) and the server, and prints the link to open on the phone
 (also saved in `data/public_url.txt`). Only the website goes through the tunnel; broker ports are bound to
 127.0.0.1. The laptop must stay online for the whole demo.
+
+The admin opens the admin page on the laptop at `http://localhost:8001` (works in quick mode too), or
+through the same public link as the phones.
 
 ## Roles and topics
 
@@ -79,6 +82,7 @@ The broker's `default` login is disabled. Phones see only the person's name, nev
 - Matching (same rules as the app): YuNet finds up to 3 largest faces, 10% crop margin, 160x160, FaceNet-512,
   cosine similarity against each photo. Per phone, an alert needs 3 of the last 5 frames to match and
   5 s since that phone's last alert. Only each phone's newest waiting frame is matched.
+- Settings changed on the admin page last until the server restarts (defaults return on restart).
 - Defaults the admin can change live: frame interval 500 ms (100-10000), heartbeat 60000 ms
   (10000-300000), JPEG quality 0.7 (0.30-0.95), threshold 0.50 (0.30-0.90).
 
@@ -134,6 +138,8 @@ With a consenting classmate, two phones in the search (one iPhone, one Android) 
 - A test alert before the audience arrives (show the person's photo to a phone in the search).
 
 ## Tests
+
+Don't run the test suite while a live session is running: it uses the same broker.
 
 ```bash
 cd web
