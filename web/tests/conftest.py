@@ -33,3 +33,24 @@ def users(broker):
     yield pw
     for u in pw:
         broker.delete_user(u)
+
+
+class RecordingBroker:
+    """Stands in for BrokerAdmin: records calls as tuples."""
+
+    def __init__(self):
+        self.calls = []
+
+    def ensure_setup(self, server_password):
+        self.calls.append(("ensure_setup", server_password))
+
+    def put_user(self, name, password, role):
+        self.calls.append(("put_user", name, password, role))
+
+    def delete_user(self, name):
+        self.calls.append(("delete_user", name))
+
+
+@pytest.fixture
+def recording_broker():
+    return RecordingBroker()
