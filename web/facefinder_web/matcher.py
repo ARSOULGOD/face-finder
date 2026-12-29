@@ -12,6 +12,13 @@ from .facemath import Box, best_similarity, expand_and_clamp, scaled_size, stand
 MAX_FACES = 3
 CROP_MARGIN = 0.1
 REFERENCE_MAX_SIDE = 1280
+# YuNet loses confidence on faces filling over half a large image (a close-up scored 0.89 < 0.9 at 720x1280),
+# so faces are found on a copy this size and cut from the full image.
+DETECT_MAX_SIDE = 640
+PHOTO_MAX_SIDE = 4096  # uploads keep this much detail, so a small face in a big or group photo is still found
+REFERENCE_TRIES = ((DETECT_MAX_SIDE, 0.0), (REFERENCE_MAX_SIDE, 0.0), (PHOTO_MAX_SIDE, 0.0), (DETECT_MAX_SIDE, 0.25))
+TURNED_TRIES = ((DETECT_MAX_SIDE, 0.0), (REFERENCE_MAX_SIDE, 0.0))  # full size only for upright photos (speed)
+REFERENCE_TURNS = (None, cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_180, cv2.ROTATE_90_COUNTERCLOCKWISE)
 GREEN = (113, 204, 46)  # BGR
 
 
@@ -71,12 +78,20 @@ class FaceMatcher:
             self._interp.invoke()
             return self._interp.get_tensor(self._out["index"])[0].astype(np.float32)
 
-    def _faces(self, image_bgr: np.ndarray) -> list[Box]:
-        h, w = image_bgr.shape[:2]
+    def _faces(self, image_bgr: np.ndarray, max_side: int = DETECT_MAX_SIDE, pad: float = 0.0) -> list[Box]:
+        """Face boxes in image_bgr's own pixels, largest first. `pad` adds a grey border (as a fraction of
+        the long side) so a face filling the whole picture looks like an ordinary one to the detector."""
+        p = round(pad * max(image_bgr.shape[:2]))
+        img = cv2.copyMakeBorder(image_bgr, p, p, p, p, cv2.BORDER_CONSTANT, value=(128, 128, 128)) if p else image_bgr
+        h, w = img.shape[:2]
+        dw, dh = scaled_size(w, h, max_side)
+        small = img if (dw, dh) == (w, h) else cv2.resize(img, (dw, dh), interpolation=cv2.INTER_AREA)
+        sx, sy = w / dw, h / dh
         with self._lock:
-            self._detector.setInputSize((w, h))
-            _, found = self._detector.detect(image_bgr)
-        boxes = [Box(x, y, x + bw, y + bh) for x, y, bw, bh in (f[:4] for f in found)] if found is not None else []
+            self._detector.setInputSize((dw, dh))
+            _, found = self._detector.detect(small)
+        boxes = [Box(float(x * sx - p), float(y * sy - p), float((x + bw) * sx - p), float((y + bh) * sy - p))
+                 for x, y, bw, bh in (f[:4] for f in found)] if found is not None else []
         return sorted(boxes, key=lambda b: b.area, reverse=True)
 
     def _embed_box(self, image_bgr: np.ndarray, box: Box) -> tuple[np.ndarray, np.ndarray] | None:
@@ -91,14 +106,19 @@ class FaceMatcher:
 
     def reference(self, image_bgr: np.ndarray) -> tuple[np.ndarray, np.ndarray, int] | None:
         h, w = image_bgr.shape[:2]
-        nw, nh = scaled_size(w, h, REFERENCE_MAX_SIDE)
+        nw, nh = scaled_size(w, h, PHOTO_MAX_SIDE)
         if (nw, nh) != (w, h):
             image_bgr = cv2.resize(image_bgr, (nw, nh), interpolation=cv2.INTER_AREA)
-        faces = self._faces(image_bgr)
-        if not faces:
-            return None
-        got = self._embed_box(image_bgr, faces[0])
-        return None if got is None else (got[0], got[1], len(faces))
+        # A clear photo should always work, so keep trying: the usual size, full size for small faces,
+        # a border for faces that fill the picture, then the photo turned for ones taken sideways.
+        for turn in REFERENCE_TURNS:
+            img = image_bgr if turn is None else cv2.rotate(image_bgr, turn)
+            for side, pad in REFERENCE_TRIES if turn is None else TURNED_TRIES:
+                faces = self._faces(img, side, pad)
+                got = self._embed_box(img, faces[0]) if faces else None
+                if got is not None:
+                    return got[0], got[1], len(faces)
+        return None
 
     def search(self, image_bgr: np.ndarray, refs: list[np.ndarray]) -> list[FaceHit]:
         hits = []

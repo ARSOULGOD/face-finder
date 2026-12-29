@@ -86,6 +86,16 @@ The broker's `default` login is disabled. Phones see only the person's name, nev
 - Defaults the admin can change live: frame interval 500 ms (100-10000), heartbeat 60000 ms
   (10000-300000), JPEG quality 0.7 (0.30-0.95), threshold 0.50 (0.30-0.90).
 
+## Search photos
+
+Any clear photo of the person works: close-ups and selfies, a face filling the whole picture, a small
+face in a big or group photo (the largest face is used), and photos taken sideways or upside down. Faces
+are found on a copy at most 640 px on the long side, then on bigger copies, a copy with a border and
+turned copies if needed; the face is always cut from the full photo (kept up to 4096 px). The admin page
+shrinks phone photos that are bigger than 4096 px or 8 MB before uploading, after turning them upright.
+Formats: JPEG, PNG, WebP, BMP and TIFF (checked). iPhone HEIC photos are not checked: if one is refused,
+upload it from Safari (which converts it) or export it as JPEG first.
+
 ## What is stored
 
 In `web/data/` (git-ignored; the database file is readable only by you): `facefinder.db` (SQLite) with

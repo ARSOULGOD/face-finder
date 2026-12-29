@@ -46,3 +46,11 @@ export function nearby(phones, centerUser, km) {
 export function alertText({ name, score }) {
   return { title: `FOUND ${name}`, detail: `score ${Number(score).toFixed(2)}` };
 }
+
+// Size to re-encode a photo to before upload, or null to send it as it is. The server keeps 4096 px
+// and refuses photos over 10 MB, so big phone photos are shrunk in the browser first.
+export function shrinkSize(width, height, bytes, maxSide = 4096, maxBytes = 8_000_000) {
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  if (scale === 1 && bytes <= maxBytes) return null;
+  return { w: Math.round(width * scale), h: Math.round(height * scale) };
+}

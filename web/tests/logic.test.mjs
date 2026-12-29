@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { statusLine, searchLine, clientId, deviceId, locationOf, distanceKm, nearby, alertText } from "../facefinder_web/static/logic.js";
+import { statusLine, searchLine, clientId, deviceId, locationOf, distanceKm, nearby, alertText, shrinkSize } from "../facefinder_web/static/logic.js";
 
 test("fresh ack", () => assert.equal(statusLine(20_000, 8_000, 80, 60_000, true), "connected · last ack 12 s ago · round trip 80 ms"));
 test("stale ack", () => assert.equal(statusLine(125_001, 0, 80, 60_000, true), "server not answering"));
@@ -28,3 +28,9 @@ test("distance", () => {
 test("nearby", () => assert.deepEqual(nearby([{ user: "m1", loc: MUMBAI }, { user: "m2", loc: MUMBAI_5KM }, { user: "a1", loc: GUWAHATI },
   { user: "x", loc: null }], "m1", 10), ["m1", "m2"]));
 test("alert text", () => assert.deepEqual(alertText({ name: "Shivi", score: 0.714 }), { title: "FOUND Shivi", detail: "score 0.71" }));
+
+test("big photos are shrunk before upload, small ones are sent as they are", () => {
+  assert.equal(shrinkSize(4000, 3000, 3_000_000), null);                       // normal phone photo: untouched
+  assert.deepEqual(shrinkSize(8160, 6120, 15_000_000), { w: 4096, h: 3072 });  // 50 MP: down to 4096 px
+  assert.deepEqual(shrinkSize(3000, 4000, 12_000_000), { w: 3000, h: 4000 });  // over 8 MB: re-encoded, same size
+});

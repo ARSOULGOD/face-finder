@@ -1,4 +1,4 @@
-import { clientId, nearby } from "/static/logic.js";
+import { clientId, nearby, shrinkSize } from "/static/logic.js";
 
 const $ = id => document.getElementById(id);
 
@@ -104,10 +104,24 @@ $("near").onclick = () => {
   renderPicker(true);
 };
 
+// Big phone photos are shrunk to JPEG here (the browser applies the photo's rotation flag first).
+// Anything the browser can't open, or doesn't need shrinking, goes up unchanged for the server to judge.
+async function uploadable(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { return file; }
+  const size = shrinkSize(bmp.width, bmp.height, file.size);
+  if (!size) { bmp.close(); return file; }
+  const canvas = document.createElement("canvas");
+  canvas.width = size.w; canvas.height = size.h;
+  canvas.getContext("2d").drawImage(bmp, 0, 0, size.w, size.h);
+  bmp.close();
+  return await new Promise(ok => canvas.toBlob(b => ok(b || file), "image/jpeg", 0.92));
+}
+
 $("start").onclick = () => guarded("searchMsg", async () => {
   const fd = new FormData();
   fd.append("name", $("name").value);
-  for (const f of $("photos").files) fd.append("photos", f);
+  for (const f of $("photos").files) fd.append("photos", await uploadable(f), f.name);
   const c = chosen();
   fd.append("phones", c === "all" ? "all" : JSON.stringify(c));
   const r = await api("POST", "/api/search", fd);
