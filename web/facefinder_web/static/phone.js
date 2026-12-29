@@ -127,14 +127,23 @@ $("start").addEventListener("click", async () => {
       }, { enableHighAccuracy: true });
     });
   } catch { return stopAll("Turn on location to start"); }
-  const me = await (await fetch("/api/me")).json();
+  let me;
+  try {
+    const r = await fetch("/api/me");
+    if (r.status === 401) { location.href = "/login"; return stopAll(); }
+    if (!r.ok) throw new Error(r.status);
+    me = await r.json();
+  } catch { return stopAll("Couldn't reach the server. Try again."); }
   user = me.username; device = deviceId(localStorage);
   connect(me);
 });
 
 $("logout").addEventListener("click", e => {
   e.preventDefault();
-  const done = () => { $("logout").form.submit(); };
-  if (!client) return done();
+  let submitted = false;
+  const done = () => { if (!submitted) { submitted = true; $("logout").form.submit(); } };
+  // offline: a queued publish would wait for a reconnect; the will already says offline
+  if (!client || !client.connected) return done();
+  setTimeout(done, 1000);
   client.publish(`ff/status/${user}`, JSON.stringify({ device, online: false }), () => client.end(false, {}, done));
 });

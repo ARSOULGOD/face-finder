@@ -1,4 +1,5 @@
 import secrets
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -61,3 +62,42 @@ def test_proxy_wrong_broker_password(client, real_broker_user):
     with client.websocket_connect("/mqtt", subprotocols=["mqtt"], headers=headers) as ws:
         ws.send_bytes(mqtt_connect_packet("t-alice-2", u.username, "wrong"))
         assert ws.receive_bytes()[-1] != 0
+
+
+def test_proxy_deleted_user_refused(client, store, real_broker_user):
+    u = real_broker_user
+    headers = _login(client, u)
+    store.remove(u.username)
+    with pytest.raises(WebSocketDisconnect) as e:
+        client.websocket_connect("/mqtt", subprotocols=["mqtt"], headers=headers).__enter__()
+    assert e.value.code == 4401
+
+
+def test_proxy_phone_closing_ends_handler_and_upstream(client, real_broker_user, monkeypatch):
+    import websockets
+    ups = []
+    real = websockets.connect
+
+    class Spy:
+        def __init__(self, *a, **k):
+            self.cm = real(*a, **k)
+
+        async def __aenter__(self):
+            up = await self.cm.__aenter__()
+            ups.append(up)
+            return up
+
+        async def __aexit__(self, *exc):
+            return await self.cm.__aexit__(*exc)
+
+    monkeypatch.setattr("facefinder_web.app.websockets.connect", Spy)
+    u = real_broker_user
+    headers = _login(client, u)
+    with client.websocket_connect("/mqtt", subprotocols=["mqtt"], headers=headers) as ws:
+        ws.send_bytes(mqtt_connect_packet("t-close-1", u.username, u.broker_password))
+        assert ws.receive_bytes() == b"\x20\x02\x00\x00"
+    for _ in range(40):  # the handler finishes shortly after the phone side closed
+        if ups and ups[0].close_code is not None:
+            break
+        time.sleep(0.05)
+    assert ups and ups[0].close_code is not None
