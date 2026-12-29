@@ -11,8 +11,9 @@ camera has agreed; only point cameras at people who have.
 - `web-solace`: the website version: phone browsers stream frames over MQTT through a Solace broker to
   a Python server that matches and alerts. Contains the app too (it grew from `main`).
 
-Read first: `design.md` (map), `decision.md` (why; the newest entry wins), then the specs and plans in
-`docs/superpowers/`. When you decide something the user left open, add it to `decision.md`.
+Read first: `ARCHITECTURE.md` (map), `decision.md` (why; the newest entry wins), then the specs and plans in
+`docs/superpowers/`. For any UI work also read `PRODUCT.md` (who it's for) and `DESIGN.md` (the visual
+system). When you decide something the user left open, add it to `decision.md`.
 
 ## Commands
 

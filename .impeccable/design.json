@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T19:11:44+00:00",
+  "title": "Design System: FaceFinder",
+  "extensions": {
+    "colorMeta": {
+      "foam": {
+        "role": "secondary",
+        "displayName": "Foam",
+        "canonical": "#E3FDFD",
+        "tonalRamp": [
+          "#050D0D",
+          "#1B2828",
+          "#354646",
+          "#516666",
+          "#728787",
+          "#97A9A9",
+          "#BDCDCD",
+          "#E5F1F1"
+        ]
+      },
+      "ice": {
+        "role": "secondary",
+        "displayName": "Ice",
+        "canonical": "#CBF1F5",
+        "tonalRamp": [
+          "#030E0F",
+          "#16292B",
+          "#2E474A",
+          "#48686B",
+          "#69898D",
+          "#8FABAE",
+          "#B7CED1",
+          "#E0F3F4"
+        ]
+      },
+      "aqua": {
+        "role": "secondary",
+        "displayName": "Aqua",
+        "canonical": "#A6E3E9",
+        "tonalRamp": [
+          "#000F11",
+          "#072B2E",
+          "#1E4A4E",
+          "#356B70",
+          "#578D92",
+          "#81AEB3",
+          "#ACD1D5",
+          "#D8F5F8"
+        ]
+      },
+      "sea": {
+        "role": "secondary",
+        "displayName": "Sea",
+        "canonical": "#71C9CE",
+        "tonalRamp": [
+          "#001012",
+          "#002C2F",
+          "#004C50",
+          "#136E73",
+          "#3F9195",
+          "#71B2B6",
+          "#A0D4D7",
+          "#CFF8FA"
+        ]
+      },
+      "deep": {
+        "role": "primary",
+        "displayName": "Deep Teal",
+        "canonical": "#1F6F74",
+        "tonalRamp": [
+          "#000F11",
+          "#002C2F",
+          "#0F4B4F",
+          "#266D71",
+          "#4B8F93",
+          "#79B0B4",
+          "#A6D3D6",
+          "#D3F6F9"
+        ]
+      },
+      "deep-hover": {
+        "role": "primary",
+        "displayName": "Deep Teal Hover",
+        "canonical": "#185A5E",
+        "tonalRamp": [
+          "#000F11",
+          "#052B2D",
+          "#1C4A4D",
+          "#336B6F",
+          "#558D91",
+          "#80AFB2",
+          "#ABD2D4",
+          "#D7F5F7"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#12393C",
+        "tonalRamp": [
+          "#020E0F",
+          "#14292B",
+          "#2C484A",
+          "#45686B",
+          "#668A8D",
+          "#8DACAE",
+          "#B5CFD1",
+          "#DFF3F5"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#4F7173",
+        "tonalRamp": [
+          "#030E0E",
+          "#16292A",
+          "#2E4749",
+          "#49686A",
+          "#69898B",
+          "#90ABAD",
+          "#B7CED0",
+          "#E1F3F4"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "rgba(31, 111, 116, .12)",
+        "tonalRamp": [
+          "#000F11",
+          "#002C2F",
+          "#0F4B4F",
+          "#266D71",
+          "#4B8F93",
+          "#79B0B4",
+          "#A6D3D6",
+          "#D3F6F9"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Line Strong",
+        "canonical": "rgba(31, 111, 116, .22)",
+        "tonalRamp": [
+          "#000F11",
+          "#002C2F",
+          "#0F4B4F",
+          "#266D71",
+          "#4B8F93",
+          "#79B0B4",
+          "#A6D3D6",
+          "#D3F6F9"
+        ]
+      },
+      "tint": {
+        "role": "neutral",
+        "displayName": "Tint",
+        "canonical": "rgba(166, 227, 233, .3)",
+        "tonalRamp": [
+          "#000F11",
+          "#072B2E",
+          "#1E4A4E",
+          "#356B70",
+          "#578D92",
+          "#81AEB3",
+          "#ACD1D5",
+          "#D8F5F8"
+        ]
+      },
+      "tint-soft": {
+        "role": "neutral",
+        "displayName": "Tint Soft",
+        "canonical": "rgba(166, 227, 233, .16)",
+        "tonalRamp": [
+          "#000F11",
+          "#072B2E",
+          "#1E4A4E",
+          "#356B70",
+          "#578D92",
+          "#81AEB3",
+          "#ACD1D5",
+          "#D8F5F8"
+        ]
+      },
+      "glass": {
+        "role": "neutral",
+        "displayName": "Glass",
+        "canonical": "rgba(255, 255, 255, .5)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "glass-strong": {
+        "role": "neutral",
+        "displayName": "Glass Strong",
+        "canonical": "rgba(255, 255, 255, .78)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "glass-edge": {
+        "role": "neutral",
+        "displayName": "Glass Edge",
+        "canonical": "rgba(255, 255, 255, .85)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Online",
+        "canonical": "#1B6469",
+        "tonalRamp": [
+          "#000F11",
+          "#012B2E",
+          "#164A4E",
+          "#2D6C71",
+          "#508E93",
+          "#7CB0B3",
+          "#A8D2D5",
+          "#D5F6F8"
+        ]
+      },
+      "ok-bg": {
+        "role": "status",
+        "displayName": "Online Tint",
+        "canonical": "rgba(113, 201, 206, .3)",
+        "tonalRamp": [
+          "#001012",
+          "#002C2F",
+          "#004C50",
+          "#136E73",
+          "#3F9195",
+          "#71B2B6",
+          "#A0D4D7",
+          "#CFF8FA"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Lost",
+        "canonical": "#8F5410",
+        "tonalRamp": [
+          "#1A0500",
+          "#3C1B00",
+          "#613602",
+          "#895318",
+          "#AD743D",
+          "#CC996D",
+          "#EAC09B",
+          "#FFE7CB"
+        ]
+      },
+      "warn-bg": {
+        "role": "status",
+        "displayName": "Lost Tint",
+        "canonical": "rgba(244, 177, 94, .24)",
+        "tonalRamp": [
+          "#1A0400",
+          "#3D1B00",
+          "#623600",
+          "#8A5300",
+          "#AE7423",
+          "#CD9A5D",
+          "#EBC190",
+          "#FFE8C2"
+        ]
+      },
+      "warn-dot": {
+        "role": "status",
+        "displayName": "Lost Dot",
+        "canonical": "#E0A040",
+        "tonalRamp": [
+          "#1A0500",
+          "#3C1C00",
+          "#623700",
+          "#8A5300",
+          "#AE7513",
+          "#CC9B57",
+          "#EBC18B",
+          "#FFE9BF"
+        ]
+      },
+      "off": {
+        "role": "status",
+        "displayName": "Offline",
+        "canonical": "#587476",
+        "tonalRamp": [
+          "#040D0E",
+          "#192829",
+          "#324648",
+          "#4D6768",
+          "#6E888A",
+          "#93AAAC",
+          "#BACDCF",
+          "#E3F2F3"
+        ]
+      },
+      "off-bg": {
+        "role": "status",
+        "displayName": "Offline Tint",
+        "canonical": "rgba(18, 57, 60, .07)",
+        "tonalRamp": [
+          "#020E0F",
+          "#14292B",
+          "#2C484A",
+          "#45686B",
+          "#668A8D",
+          "#8DACAE",
+          "#B5CFD1",
+          "#DFF3F5"
+        ]
+      },
+      "off-dot": {
+        "role": "status",
+        "displayName": "Offline Dot",
+        "canonical": "#9DB3B4",
+        "tonalRamp": [
+          "#060D0D",
+          "#1C2728",
+          "#364546",
+          "#536566",
+          "#738788",
+          "#98A9AA",
+          "#BECCCD",
+          "#E6F1F2"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger",
+        "canonical": "#A23A2C",
+        "tonalRamp": [
+          "#210000",
+          "#470C06",
+          "#71251B",
+          "#9E3E31",
+          "#C46151",
+          "#E18A7B",
+          "#FEB4A6",
+          "#FFDED3"
+        ]
+      },
+      "danger-bg": {
+        "role": "status",
+        "displayName": "Danger Tint",
+        "canonical": "rgba(162, 58, 44, .1)",
+        "tonalRamp": [
+          "#210000",
+          "#470C06",
+          "#71251B",
+          "#9E3E31",
+          "#C46151",
+          "#E18A7B",
+          "#FEB4A6",
+          "#FFDED3"
+        ]
+      },
+      "found": {
+        "role": "status",
+        "displayName": "Found",
+        "canonical": "#2F5D3A",
+        "tonalRamp": [
+          "#010F04",
+          "#112C18",
+          "#294B31",
+          "#426D4B",
+          "#638F6C",
+          "#8BB091",
+          "#B3D3B9",
+          "#DEF6E1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "found": {
+        "displayName": "Found",
+        "purpose": "The FOUND title on the phone's match screen only."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "One page heading per page."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "Numbers on the Phones count cards."
+      },
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "The FaceFinder wordmark."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Panel toolbar headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything else, including buttons and tabs at weight 500."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Small captions: stat labels, hints."
+      },
+      "badge": {
+        "displayName": "Badge",
+        "purpose": "Role badge, count badges, status pills."
+      },
+      "table-head": {
+        "displayName": "Table Head",
+        "purpose": "Column headers only, uppercase."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Device IDs and the phone link."
+      }
+    },
+    "shadows": [
+      {
+        "name": "glass",
+        "value": "0 1px 0 rgba(255, 255, 255, .95) inset, 0 12px 32px -14px rgba(31, 111, 116, .3)",
+        "purpose": "Every glass surface: header, panels, count cards, camera frame, login card."
+      },
+      {
+        "name": "tab-current",
+        "value": "0 1px 2px rgba(31, 111, 116, .16), 0 0 0 1px rgba(31, 111, 116, .06)",
+        "purpose": "Lifts the current tab's white pill out of the tab track."
+      }
+    ],
+    "blur": [
+      {
+        "name": "glass-blur",
+        "value": "blur(24px) saturate(160%)",
+        "purpose": "backdrop-filter of every glass surface."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "2px solid #1F6F74, offset 2px",
+        "purpose": "Keyboard focus on buttons, fields, tabs, brand, segmented options."
+      }
+    ],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "900px"
+      },
+      {
+        "name": "phone",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default glass pill for secondary actions.",
+      "html": "<button class=\"ds-btn\">Copy link</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;font:500 14px/20px var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);border-radius:999px;cursor:pointer;white-space:nowrap;border:1px solid var(--line-strong, rgba(31,111,116,.22));background:var(--glass-strong, rgba(255,255,255,.78));color:var(--deep, #1F6F74);}.ds-btn:hover{background:#fff;border-color:var(--sea, #71C9CE);}.ds-btn:focus-visible{outline:2px solid var(--deep, #1F6F74);outline-offset:2px;}.ds-btn:active{background:#fff;}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Solid Deep Teal pill for the one main action.",
+      "html": "<button class=\"ds-btn-primary\">Start search</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;font:500 14px/20px var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);border-radius:999px;cursor:pointer;white-space:nowrap;border:1px solid var(--line-strong, rgba(31,111,116,.22));background:var(--glass-strong, rgba(255,255,255,.78));color:var(--deep, #1F6F74);background:var(--deep, #1F6F74);border-color:var(--deep, #1F6F74);color:#fff;}.ds-btn-primary:hover{background:var(--deep-hover, #185A5E);}.ds-btn-primary:focus-visible{outline:2px solid var(--deep, #1F6F74);outline-offset:2px;}.ds-btn-primary:active{background:var(--deep-hover, #185A5E);}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Delete and remove actions.",
+      "html": "<button class=\"ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;font:500 14px/20px var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);border-radius:999px;cursor:pointer;white-space:nowrap;border:1px solid var(--line-strong, rgba(31,111,116,.22));background:var(--glass-strong, rgba(255,255,255,.78));color:var(--deep, #1F6F74);color:var(--danger, #A23A2C);}.ds-btn-danger:hover{border-color:var(--danger, #A23A2C);background:var(--danger-bg, rgba(162,58,44,.1));}.ds-btn-danger:focus-visible{outline:2px solid var(--deep, #1F6F74);outline-offset:2px;}.ds-btn-danger:active{background:var(--danger-bg, rgba(162,58,44,.1));}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Log out, Close and actions inside table rows.",
+      "html": "<button class=\"ds-btn-ghost\">Log out</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;font:500 14px/20px var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);border-radius:999px;cursor:pointer;white-space:nowrap;border:1px solid var(--line-strong, rgba(31,111,116,.22));background:var(--glass-strong, rgba(255,255,255,.78));color:var(--deep, #1F6F74);background:transparent;border-color:transparent;height:32px;padding:0 12px;}.ds-btn-ghost:hover{background:rgba(113,201,206,.2);}.ds-btn-ghost:focus-visible{outline:2px solid var(--deep, #1F6F74);outline-offset:2px;}.ds-btn-ghost:active{background:rgba(113,201,206,.2);}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text, number and select inputs.",
+      "html": "<input class=\"ds-field\" placeholder=\"Person's name\">",
+      "css": ".ds-field{height:36px;padding:0 16px;font:14px var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);color:var(--ink, #12393C);width:240px;border-radius:999px;border:1px solid var(--line-strong, rgba(31,111,116,.22));background:rgba(255,255,255,.7);}.ds-field:hover{border-color:var(--sea, #71C9CE);}.ds-field:focus-visible{outline:2px solid var(--deep, #1F6F74);outline-offset:2px;}"
+    },
+    {
+      "name": "Header and tabs",
+      "kind": "nav",
+      "refersTo": "header-bar",
+      "description": "Floating glass pill header with the tab track; the current tab is a white pill.",
+      "html": "<header class=\"ds-bar\"><span class=\"ds-brand\"><span class=\"ds-mark\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" aria-hidden=\"true\"><path d=\"M1.5 5V2.5a1 1 0 0 1 1-1H5M11 1.5h2.5a1 1 0 0 1 1 1V5M14.5 11v2.5a1 1 0 0 1-1 1H11M5 14.5H2.5a1 1 0 0 1-1-1V11\"/><circle cx=\"8\" cy=\"7\" r=\"2.2\"/><path d=\"M4.6 12.2c.8-1.4 2-2.1 3.4-2.1s2.6.7 3.4 2.1\"/></svg></span>FaceFinder</span><nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Search</a><a href=\"#\">Alerts</a><a href=\"#\">Phones</a></nav><span class=\"ds-role\">Admin</span></header>",
+      "css": ".ds-bar{background:var(--glass, rgba(255,255,255,.5));-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border:1px solid var(--glass-edge, rgba(255,255,255,.85));box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 12px 32px -14px rgba(31,111,116,.3);display:flex;align-items:center;gap:24px;height:60px;padding:0 12px 0 16px;border-radius:999px;font:14px/1.5 var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);color:var(--ink, #12393C);}.ds-brand{display:flex;align-items:center;gap:12px;font-weight:650;font-size:17px;letter-spacing:-.01em;}.ds-mark{width:30px;height:30px;border-radius:10px;background:var(--deep, #1F6F74);color:var(--foam, #E3FDFD);display:grid;place-items:center;}.ds-tabs{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--tint, rgba(166,227,233,.3));}.ds-tabs a{display:flex;align-items:center;height:32px;padding:0 16px;border-radius:999px;color:var(--ink-muted, #4F7173);text-decoration:none;font-weight:500;}.ds-tabs a:hover{color:var(--ink, #12393C);background:rgba(255,255,255,.5);}.ds-tabs a:focus-visible{outline:2px solid var(--deep, #1F6F74);outline-offset:2px;}.ds-tabs a:active{background:rgba(255,255,255,.5);}.ds-tabs a[aria-current=page]{color:var(--deep, #1F6F74);background:#fff;box-shadow:0 1px 2px rgba(31,111,116,.16),0 0 0 1px rgba(31,111,116,.06);}.ds-role{margin-left:auto;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--ok-bg, rgba(113,201,206,.3));color:var(--deep, #1F6F74);}"
+    },
+    {
+      "name": "Status pills",
+      "kind": "chip",
+      "refersTo": "pill-ok",
+      "description": "Online, Lost and Offline: a word and a dot on the status tint.",
+      "html": "<span class=\"ds-pill ds-ok\">Online</span> <span class=\"ds-pill ds-warn\">Lost</span> <span class=\"ds-pill ds-off\">Offline</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);padding:2px 10px;border-radius:999px;white-space:nowrap;}.ds-pill::before{content:\"\";width:6px;height:6px;border-radius:50%;background:currentColor;}.ds-ok{background:var(--ok-bg, rgba(113,201,206,.3));color:var(--ok, #1B6469);}.ds-warn{background:var(--warn-bg, rgba(244,177,94,.24));color:var(--warn, #8F5410);}.ds-off{background:var(--off-bg, rgba(18,57,60,.07));color:var(--off, #587476);}"
+    },
+    {
+      "name": "Count card",
+      "kind": "card",
+      "refersTo": "stat-card",
+      "description": "Phones page count with a status dot.",
+      "html": "<div class=\"ds-stat\"><span class=\"ds-stat-label\">Online</span><b>12</b></div>",
+      "css": ".ds-stat{background:var(--glass, rgba(255,255,255,.5));-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border:1px solid var(--glass-edge, rgba(255,255,255,.85));box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 12px 32px -14px rgba(31,111,116,.3);border-radius:16px;padding:16px 24px;width:200px;font:14px/1.5 var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);color:var(--ink, #12393C);}.ds-stat-label{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.02em;color:var(--ink-muted, #4F7173);}.ds-stat-label::before{content:\"\";width:8px;height:8px;border-radius:50%;background:var(--deep, #1F6F74);}.ds-stat b{display:block;margin-top:4px;font-size:28px;line-height:36px;font-weight:650;font-variant-numeric:tabular-nums;}"
+    },
+    {
+      "name": "Table panel",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Signature component: a glass panel with a toolbar and an instrument-like table.",
+      "html": "<section class=\"ds-panel\"><div class=\"ds-toolbar\"><h2>All phones</h2><span class=\"ds-count\">2</span></div><table class=\"ds-table\"><thead><tr><th>Phone</th><th>Status</th><th class=\"ds-num\">Score</th></tr></thead><tbody><tr><td>arnav_mobile<span class=\"ds-device\">3f9a12c0</span></td><td>Online</td><td class=\"ds-num\">0.71</td></tr><tr><td>phone2<span class=\"ds-device\">b07e44d1</span></td><td>Lost</td><td class=\"ds-num\">0.42</td></tr></tbody></table></section>",
+      "css": ".ds-panel{background:var(--glass, rgba(255,255,255,.5));-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border:1px solid var(--glass-edge, rgba(255,255,255,.85));box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 12px 32px -14px rgba(31,111,116,.3);border-radius:22px;overflow:hidden;font:14px/1.5 var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);color:var(--ink, #12393C);max-width:560px;}.ds-toolbar{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 24px;border-bottom:1px solid var(--line, rgba(31,111,116,.12));}.ds-toolbar h2{font-size:15px;font-weight:600;margin:0;}.ds-count{font-size:12px;font-weight:600;color:var(--deep, #1F6F74);background:var(--ok-bg, rgba(113,201,206,.3));padding:0 8px;border-radius:999px;}.ds-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}.ds-table th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-muted, #4F7173);padding:12px;border-bottom:1px solid var(--line, rgba(31,111,116,.12));}.ds-table td{padding:12px;border-bottom:1px solid var(--line, rgba(31,111,116,.12));height:54px;vertical-align:middle;}.ds-table th:first-child,.ds-table td:first-child{padding-left:24px;}.ds-table th:last-child,.ds-table td:last-child{padding-right:24px;}.ds-table tbody tr:hover{background:var(--tint-soft, rgba(166,227,233,.16));}.ds-table tbody tr:last-child td{border-bottom:0;}.ds-num{text-align:right !important;}.ds-device{display:block;font:12px/16px var(--mono, ui-monospace, Menlo, monospace);color:var(--ink-muted, #4F7173);}"
+    },
+    {
+      "name": "FOUND screen",
+      "kind": "custom",
+      "refersTo": "found-screen",
+      "description": "The phone's full-screen match alert; the only use of the forest green.",
+      "html": "<div class=\"ds-found\"><div class=\"ds-found-title\">FOUND Riya</div><div class=\"ds-found-detail\">score 0.71</div><p class=\"ds-found-hint\">Tap to close</p></div>",
+      "css": ".ds-found{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:320px;height:420px;background:var(--found, #2F5D3A);color:#fff;text-align:center;font-family:var(--font, \"Inter\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif);}.ds-found-title{font-size:36px;font-weight:700;letter-spacing:-.01em;}.ds-found-detail{font-size:20px;font-variant-numeric:tabular-nums;}.ds-found-hint{margin:24px 0 0;opacity:.75;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Glass Control Room",
+    "overview": "FaceFinder is an operator's console built from frosted glass laid over cool, shallow water. The admin watches many phones at once, so the screen stays quiet: pale aqua light behind, white glass panels in front, dark teal ink for everything that must be read or pressed. Status sits where the eye expects it, numbers line up in their columns, and the only thing allowed to break the calm is a match.\n\nThe mood is precise and trustworthy. Precise means tidy alignment, one spacing scale, exact numbers in tables that read like instruments. Trustworthy means sober and careful, never playful, because this is a tool that points cameras at people. The phone pages share the same glass and ink, simplified to one column for a person holding the phone in one hand.\n\nThe site must not look vibe coded: no template gradients on buttons, no decorative icons, no filler cards, no emoji. Every element earns its place with data or an action. Earlier palettes (brown, teal, amber, blue) are kept in `docs/mockups/` for reference and are not part of this system.",
+    "keyCharacteristics": [
+      "Frosted white glass panels on a fixed aqua wash.",
+      "Deep Teal is the one strong colour; the four aqua colours are light and atmosphere only.",
+      "Pills for everything you press, rounded rectangles for everything that holds content.",
+      "Tables with small-capital headers and tabular numbers.",
+      "A forest-green FOUND screen that belongs to no other part of the site.",
+      "No motion: states change instantly."
+    ],
+    "rules": [
+      {
+        "name": "The Pale Palette Rule",
+        "body": "Foam, Ice, Aqua and Sea are never text or the fill of something you read on; they are too pale. Anything a person must read or press uses Deep Teal, Ink or Ink Muted.",
+        "section": "colors"
+      },
+      {
+        "name": "The Green Means Found Rule",
+        "body": "The FOUND screen is forest green (#2F5D3A), outside the aqua family, so a match can never be mistaken for the theme. No other element uses it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Pair Rule",
+        "body": "A status is always a dark text colour on its own translucent background, with a dot and a word (Online, Lost, Offline). Colour never carries the meaning alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Every number that can change (counts, stats, table cells, the FOUND detail) uses tabular figures, so columns never jitter as values update.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Glass Rule",
+        "body": "Every raised surface uses the same glass recipe (the `.glass` class): one blur, one edge, one shadow. Glass sits on the page background, never on other glass, and no surface gets a shadow of its own.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pill-or-Panel Rule",
+        "body": "Things you press are pills; things that hold content are rounded rectangles. A control never gets a 10px or 16px corner, and a panel never becomes a pill.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** use the CSS variables in `web/facefinder_web/static/style.css` for every colour, space, corner and type size; a new value goes into `:root` first.",
+      "**Do** use Deep Teal (#1F6F74) for the one primary action and for focus (2px outline, 2px offset).",
+      "**Do** make anything pressable a pill (999px) and anything that holds content a rounded rectangle (22px panels, 16px cards, 10px media).",
+      "**Do** keep spacing on the 4px scale (4, 8, 12, 16, 24, 32, 48) and controls at 36px tall.",
+      "**Do** show status as a word plus a dot on its tint: Online #1B6469, Lost #8F5410, Offline #587476.",
+      "**Do** use tabular figures for every number that changes.",
+      "**Do** check every page at 375px wide as well as on a laptop; the header must wrap cleanly at 640px."
+    ],
+    "donts": [
+      "**Don't** use Foam, Ice, Aqua or Sea for text or for the fill of a button; they are too pale to read on.",
+      "**Don't** use the FOUND green (#2F5D3A) anywhere except the FOUND screen.",
+      "**Don't** add a second shadow, blur or glass recipe, or put glass on glass.",
+      "**Don't** add gradients to buttons, decorative icons, emoji or filler cards; the site must not look vibe coded.",
+      "**Don't** rely on colour alone for status.",
+      "**Don't** load a web font or assume Inter is present; layouts must hold in the phone's system face."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "03da0259424650d2ada17d713b581be6f2b3ddfbc9347b8a59fdfb753386759e"
+  }
+}

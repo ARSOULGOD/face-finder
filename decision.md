@@ -111,4 +111,8 @@ doc disagree, the newer entry wins; note the conflict here.
   capitals, a status dot on each count card, each phone's device ID under its name. The FOUND screen stays
   green. The brown, teal, amber and blue mockups stay in `docs/mockups/`. [user: switch to the aqua mockup;
   Claude: the deep teal, the green FOUND screen]
-
+- **B12 — The visual system is written down in `DESIGN.md`** (with `.impeccable/design.json` for design
+  tools), taken from `style.css` as it is. The old `design.md` map became `ARCHITECTURE.md`, because Macs
+  treat `design.md` and `DESIGN.md` as the same file. Guiding image: "The Glass Control Room"; mood precise
+  and trustworthy. [user: rename the map, keep the CSS colour names, precise and trustworthy; Claude: the
+  guiding image]
