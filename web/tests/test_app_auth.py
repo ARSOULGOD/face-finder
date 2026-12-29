@@ -108,3 +108,18 @@ def test_login_blocked_looks_like_wrong_password(client):
         login(client, "boss", "nope")
     r = login(client, "boss", "bosspass")
     assert r.status_code == 303 and r.headers["location"] == "/login?error=1"
+
+
+def test_unknown_usernames_leave_no_throttle_entries(tmp_path, store, recording_broker):
+    from facefinder_web.users import LoginThrottle
+    throttle = LoginThrottle()
+    records = Records(store.db)
+    engine = Engine(None, lambda t, p: None, records, store.phone_users)
+    c = TestClient(create_app(load_or_create(tmp_path), store, records, engine, recording_broker,
+                              throttle=throttle), base_url="https://testserver")
+    for i in range(20):
+        r = login(c, f"nobody{i}", "whatever")
+        assert r.headers["location"] == "/login?error=1"
+    assert throttle._fails == {}
+    login(c, "boss", "nope")
+    assert list(throttle._fails) == ["boss"]

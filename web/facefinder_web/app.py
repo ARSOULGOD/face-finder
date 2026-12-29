@@ -62,7 +62,7 @@ def create_app(config: Config, users: UserStore, records, engine, broker,
                 user = users.check(username, password)
             except UnicodeEncodeError:  # e.g. lone surrogates: cannot be a right password
                 pass
-            if user is None:
+            if user is None and users.get(username):  # only real accounts: keeps throttle memory bounded
                 throttle.failed(username)
         if user is None:
             return _redirect("/login?error=1")
