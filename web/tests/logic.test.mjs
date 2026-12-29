@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { statusLine, searchLine, clientId, deviceId, locationOf, distanceKm, nearby } from "../facefinder_web/static/logic.js";
+import { statusLine, searchLine, clientId, deviceId, locationOf, distanceKm, nearby, alertText } from "../facefinder_web/static/logic.js";
 
 test("fresh ack", () => assert.equal(statusLine(20_000, 8_000, 80, 60_000, true), "connected · last ack 12 s ago · round trip 80 ms"));
 test("stale ack", () => assert.equal(statusLine(125_001, 0, 80, 60_000, true), "server not answering"));
@@ -27,3 +27,4 @@ test("distance", () => {
 });
 test("nearby", () => assert.deepEqual(nearby([{ user: "m1", loc: MUMBAI }, { user: "m2", loc: MUMBAI_5KM }, { user: "a1", loc: GUWAHATI },
   { user: "x", loc: null }], "m1", 10), ["m1", "m2"]));
+test("alert text", () => assert.deepEqual(alertText({ name: "Shivi", score: 0.714 }), { title: "FOUND Shivi", detail: "score 0.71" }));

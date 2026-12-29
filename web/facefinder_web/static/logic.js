@@ -42,3 +42,7 @@ export function nearby(phones, centerUser, km) {
   if (!c) return [];
   return phones.filter(p => p.loc && distanceKm(c, p.loc) <= km).map(p => p.user);
 }
+
+export function alertText({ name, score }) {
+  return { title: `FOUND ${name}`, detail: `score ${Number(score).toFixed(2)}` };
+}

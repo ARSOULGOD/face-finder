@@ -1,4 +1,4 @@
-import { statusLine, searchLine, clientId, deviceId, locationOf } from "/static/logic.js";
+import { statusLine, searchLine, clientId, deviceId, locationOf, alertText } from "/static/logic.js";
 
 const $ = id => document.getElementById(id);
 const video = $("video");
@@ -29,9 +29,24 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 function beep() {
   if (!audio) return;
   const o = audio.createOscillator();
+  o.frequency.value = 880;
   o.connect(audio.destination);
-  o.start(); o.stop(audio.currentTime + 0.4);
+  o.start(); o.stop(audio.currentTime + 0.3);
 }
+
+let hideTimer = null;
+function hideFound() { clearTimeout(hideTimer); $("found").hidden = true; }
+function showFound(m) {
+  const t = alertText(m);
+  $("foundTitle").textContent = t.title;
+  $("foundDetail").textContent = t.detail;
+  $("found").hidden = false;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(hideFound, 5000);
+  beep();
+  navigator.vibrate?.([300, 100, 300]);
+}
+$("found").addEventListener("click", hideFound);
 
 function onSearch(s) { search = s; showSearch(); }
 
@@ -46,9 +61,7 @@ function onMessage(topic, payload) {
   } else if (topic.startsWith("ff/search/")) {
     onSearch(m.search ?? null);
   } else if (topic.startsWith("ff/alert/")) {
-    $("found").textContent = `FOUND ${m.name} · score ${Number(m.score).toFixed(2)}`;
-    $("found").hidden = false;
-    beep();
+    showFound(m);
   }
 }
 
