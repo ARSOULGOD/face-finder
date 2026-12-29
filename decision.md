@@ -1,0 +1,74 @@
+# Decisions
+
+Who decided is in brackets: **[user]** = Arnav in chat, **[side chat]** = Arnav in a side chat, relayed by
+another session, **[Claude]** = a call Claude made where the user left it open or delegated it. The
+detailed reasoning lives in the design docs under `docs/superpowers/specs/`. If this file and a design
+doc disagree, the newer entry wins; note the conflict here.
+
+## Android app (branch `main`)
+
+- **A1 — Native Android, on-device matching.** Kotlin + Jetpack Compose, CameraX, ML Kit face detection
+  (with tracking IDs), FaceNet-512 TFLite embeddings, cosine similarity. [user: native Android; Claude: stack]
+- **A2 — Matching rules.** A face is confirmed in 3 of its last 5 frames; alerts at most every 5 s; at
+  most the 3 largest faces per frame; 10% crop margin. [Claude]
+- **A3 — Threshold 0.50.** Tuned on the phone: wrong person ≤ 0.27, right person ≈ 0.70; midpoint
+  chosen. Only one wrong person measured so far. [user approved after the phone test]
+- **A4 — Up to 5 reference photos, best score wins.** A side view can match the side photo. [user]
+- **A5 — Snapshots of the chosen person only**, taken on an alert frame that itself scores ≥ threshold;
+  newest 10, in memory, cleared on Change or close. [user: chosen person only; Claude: the rest]
+- **A6 — Nothing stored on the phone.** Photos and snapshots stay in memory. [Claude, from the consent
+  framing of the demo]
+- **A7 — FaceNet weights are git-ignored** (licence unclear, demo use only); `scripts/get-model.sh`
+  fetches them. [Claude]
+
+## Website + Solace (branch `web-solace`)
+
+- **W1 — A website instead of the app**, so iPhones work. The Android app is kept as it is. [user]
+- **W2 — Phone → Solace broker (MQTT) → server → Solace → phone.** Frames flow phone → server all the
+  time; server → phone only for acks, search messages and alerts. [user, whiteboard]
+- **W3 — Two roles (RBAC): admin and phone user**, enforced on the website and inside Solace with one
+  ACL profile per role using `$client-username`. [user: RBAC; Claude: enforced in both places]
+- **W4 — Heartbeat + acknowledgement** phone ↔ server, default every 60 s; lost after 2 missed; Solace
+  "last will" marks a dropped phone offline at once. [user: 1–2 min; Claude: 60 s and the will]
+- **W5 — Every alert identifies the phone**: username, device ID, search number, frame sequence number,
+  time, location. IP not used (a tunnel hides it). [user]
+- **W6 — Alerts go only to the phone that saw the person, plus the admin.** [user]
+- **W7 — Matching moves to the server**, same model and rules as the app; OpenCV YuNet finds faces (the
+  browser has no ML Kit); 3-of-5 is per phone. [Claude, approved with the design]
+- **W8 — Reached from anywhere through Cloudflare; no same-Wi-Fi mode.** [side chat]
+- **W9 — Quick tunnel now, own domain before the Delhi–Mumbai demo; both start modes kept**
+  (`run.sh quick`, `run.sh fixed`). Rejected: ngrok (1 GB/month free), Tailscale Funnel (beta,
+  unpublished bandwidth limit). [user]
+- **W10 — Phones are told when a search starts, changes and stops**; they get only the person's name,
+  never the photos; every frame carries the search number and old numbers are dropped. [side chat; user
+  confirmed "phones only see the names"]
+- **W11 — The admin sends each search to all phones or to selected phones**, and can change the phones
+  while it runs; "within N km of a phone" helps pick them. Each phone gets its own search topic, so
+  phones outside a search never learn of it. [user: both options; Claude: per-phone topics, km helper]
+- **W12 — Every phone shares its location from Start**, logged with every heartbeat. No location, no
+  start. [user]
+- **W13 — SQLite database** on the laptop (`web/data/facefinder.db`): accounts, searches with photos,
+  alerts with snapshots, location log. Kept until the admin deletes them; frames never stored.
+  Rejected: PostgreSQL (only pays off with several servers), files + memory (lost on restart). [user: a
+  database and logging; Claude: SQLite]
+- **W14 — Login throttle** (5 wrong passwords lock that username for 5 minutes), because the site is
+  public. [Claude]
+- **W15 — Around 100 phones**: Solace created with 1,000 connections; `run.sh fixed` needed at that
+  size; searches sent only to nearby phones because one laptop cannot match 100 video streams. [Claude,
+  from the user's 100-phone example]
+- **W16 — One search at a time.** [Claude; revisit if two cities need searches at once]
+- **W17 — Defaults**: frame 500 ms, JPEG 640 px at quality 0.7 (admin-adjustable), threshold 0.50 until
+  re-tuned on the server. [Claude]
+
+## Process
+
+- **P1 — Plan before code** (brainstorm → design doc → plan → test-first build). [user]
+- **P2 — All downloads for the website build approved up front.** [user, 2026-12-29]
+- **P3 — Build the website plan subagent-driven; Claude decides on the user's behalf while they are in a
+  meeting.** Decisions made that way are added below. [user, 2026-12-29]
+- **P4 — Private GitHub repository**, `main` = Android app, `web-solace` = website (it also contains
+  the app it grew from). [user: new repo, two branches; Claude: private, branch names]
+
+## Decided on the user's behalf during the build
+
+(Appended as the build goes; each line says what was decided, why, and what it costs if wrong.)
