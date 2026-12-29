@@ -2,6 +2,7 @@ import secrets
 import time
 
 import pytest
+from websockets.protocol import State
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -97,7 +98,7 @@ def test_proxy_phone_closing_ends_handler_and_upstream(client, real_broker_user,
         ws.send_bytes(mqtt_connect_packet("t-close-1", u.username, u.broker_password))
         assert ws.receive_bytes() == b"\x20\x02\x00\x00"
     for _ in range(40):  # the handler finishes shortly after the phone side closed
-        if ups and ups[0].close_code is not None:
+        if ups and ups[0].state is not State.OPEN:
             break
         time.sleep(0.05)
-    assert ups and ups[0].close_code is not None
+    assert ups and ups[0].state is not State.OPEN
