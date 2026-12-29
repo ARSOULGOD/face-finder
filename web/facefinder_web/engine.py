@@ -180,7 +180,7 @@ class Engine:
 
     def _record(self, search, user, f, is_hit, best, snapshot) -> None:
         with self._lock:
-            if self._active is None or self._active.id != search.id:  # the search changed while matching
+            if self._active is None or self._active.id != search.id or self.search_for(user) is None:  # search or phones changed while matching
                 return
             now = self._clock()
             if not self._tracker.update(user, is_hit, now):

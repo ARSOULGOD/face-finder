@@ -256,3 +256,15 @@ def test_search_note(engine, stub, jpeg):
     assert note == ("Using 2 of 3 photos; 1 had no face or couldn't be opened.\n"
                     "1 photo had several faces; using the largest one.")
     assert len(engine.active.photos) == 2
+
+
+def test_phone_dropped_mid_match_cannot_alert(engine, rec, stub, jpeg, monkeypatch):
+    sid, _ = engine.start_search("A", [jpeg], None, "boss")
+    updates = []
+    monkeypatch.setattr(engine._tracker, "update", lambda *a: updates.append(a) or True)
+    real = stub.search
+    stub.search = lambda image, refs: (engine.set_phones(["bob"]), real(image, refs))[1]  # admin edits mid-match
+    stub.hits.append(hit())
+    frame(engine, "alice", sid, 1)
+    engine.process_pending()
+    assert updates == [] and rec.alerts(sid) == []
